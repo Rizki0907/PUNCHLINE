@@ -1,0 +1,14 @@
+scratch/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+*.pyc
+*.pdf
+data/raw/_checkpoints/
+data/raw/.checkpoint.json
+ufcstats_samples/
+ufcstats_samples.zip
+AGENTS.md
+blueprint_proyek_octagraph.md
+Punchline_overview.md
