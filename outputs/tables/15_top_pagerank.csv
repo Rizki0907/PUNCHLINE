@@ -1,0 +1,31 @@
+fighter,n_fight,win_rate,pagerank,rank_pagerank,rank_winrate,rank_diff
+Islam Makhachev,19,0.9474,0.0088,1.0,15.0,14.0
+Sean Strickland,25,0.72,0.0084,2.0,152.5,150.5
+Adriano Martins,7,0.5714,0.008,3.0,515.0,512.0
+Alexander Volkanovski,19,0.8421,0.0062,4.0,53.5,49.5
+Justin Gaethje,16,0.6875,0.0059,5.0,209.0,204.0
+Merab Dvalishvili,18,0.7778,0.0056,6.0,101.5,95.5
+Jon Jones,22,1.0,0.0053,7.0,7.5,0.5
+Khamzat Chimaev,10,0.9,0.0052,8.0,23.5,15.5
+Donald Cerrone,37,0.6216,0.005,9.0,345.0,336.0
+Petr Yan,16,0.8125,0.0047,10.0,72.0,62.0
+Max Holloway,33,0.7273,0.0047,11.0,143.5,132.5
+Dustin Poirier,31,0.7097,0.0047,12.0,177.0,165.0
+Francis Ngannou,14,0.8571,0.0047,13.0,46.5,33.5
+Stipe Miocic,19,0.7368,0.0045,14.0,133.0,119.0
+Amanda Nunes,19,0.8421,0.0043,15.0,53.5,38.5
+Charles Oliveira,36,0.6944,0.0043,16.0,196.0,180.0
+Dricus Du Plessis,11,0.9091,0.0042,17.0,19.0,2.0
+Derrick Lewis,32,0.625,0.0041,18.0,334.0,316.0
+Curtis Blaydes,21,0.7143,0.0038,19.0,165.0,146.0
+Ilia Topuria,10,0.9,0.0038,20.0,23.5,3.5
+Ciryl Gane,14,0.8571,0.0037,21.0,46.5,25.5
+Aljamain Sterling,23,0.7391,0.0037,22.0,131.0,109.0
+Ian Machado Garry,12,0.8333,0.0035,23.0,61.0,38.0
+Kamaru Usman,20,0.8,0.0035,24.0,83.5,59.5
+Israel Adesanya,19,0.6842,0.0034,25.0,212.5,187.5
+Alex Pereira,13,0.7692,0.0034,26.0,108.5,82.5
+Sean O'Malley,15,0.8,0.0033,27.0,83.5,56.5
+Valentina Shevchenko,18,0.8333,0.0032,28.0,61.0,33.0
+Robert Whittaker,25,0.72,0.0032,29.0,152.5,123.5
+Leon Edwards,19,0.7368,0.0031,30.0,133.0,103.0

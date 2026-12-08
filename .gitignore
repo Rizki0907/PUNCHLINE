@@ -1,10 +1,14 @@
 scratch/
+doc/
 __pycache__/
 .ipynb_checkpoints/
 .venv/
 .env
 *.pyc
 *.pdf
+*.mp4
+*.m4a
+*.zip
 data/raw/_checkpoints/
 data/raw/.checkpoint.json
 ufcstats_samples/

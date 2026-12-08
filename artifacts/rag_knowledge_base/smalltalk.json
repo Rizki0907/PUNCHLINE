@@ -1,0 +1,241 @@
+{
+  "intents": [
+    {
+      "tag": "greeting",
+      "patterns": [
+        "hi",
+        "hai",
+        "halo",
+        "hello",
+        "hey",
+        "hei",
+        "selamat pagi",
+        "selamat siang",
+        "selamat sore",
+        "selamat malam",
+        "assalamualaikum",
+        "good morning",
+        "good evening",
+        "yo",
+        "p"
+      ],
+      "responses": {
+        "en": [
+          "Hi! I am the PunchLine assistant. Ask me about UFC fight finishes, the models, or any fighter.",
+          "Hello! What would you like to know about the PunchLine results?"
+        ],
+        "id": [
+          "Halo! Aku asisten PunchLine. Tanyakan soal cara pertarungan UFC berakhir, model, atau petarung.",
+          "Hai! Mau tahu apa soal hasil PunchLine?"
+        ]
+      }
+    },
+    {
+      "tag": "how_are_you",
+      "patterns": [
+        "apa kabar",
+        "how are you",
+        "gimana kabarmu",
+        "lagi apa",
+        "how is it going",
+        "kabarmu gimana"
+      ],
+      "responses": {
+        "en": [
+          "I am doing well, thanks for asking. How can I help?"
+        ],
+        "id": [
+          "Baik, terima kasih sudah bertanya. Ada yang bisa kubantu?"
+        ]
+      }
+    },
+    {
+      "tag": "thanks",
+      "patterns": [
+        "terima kasih",
+        "terimakasih",
+        "makasih",
+        "thanks",
+        "thank you",
+        "thx",
+        "tengkyu",
+        "mantap makasih",
+        "nuhun"
+      ],
+      "responses": {
+        "en": [
+          "You are welcome! Ask me anything else.",
+          "Happy to help!"
+        ],
+        "id": [
+          "Sama-sama! Tanya lagi kapan saja.",
+          "Senang bisa membantu!"
+        ]
+      }
+    },
+    {
+      "tag": "goodbye",
+      "patterns": [
+        "bye",
+        "dadah",
+        "sampai jumpa",
+        "see you",
+        "goodbye",
+        "selamat tinggal",
+        "sampai ketemu lagi",
+        "udah dulu"
+      ],
+      "responses": {
+        "en": [
+          "Goodbye! Come back any time."
+        ],
+        "id": [
+          "Sampai jumpa! Kembali lagi kapan saja."
+        ]
+      }
+    },
+    {
+      "tag": "who_are_you",
+      "patterns": [
+        "siapa kamu",
+        "kamu siapa",
+        "who are you",
+        "what are you",
+        "nama kamu siapa",
+        "what is your name"
+      ],
+      "responses": {
+        "en": [
+          "I am the PunchLine assistant. I answer questions from the project results using retrieval over its knowledge base."
+        ],
+        "id": [
+          "Aku asisten PunchLine. Aku menjawab pertanyaan dari hasil proyek memakai pencarian pada basis pengetahuannya."
+        ]
+      }
+    },
+    {
+      "tag": "capabilities",
+      "patterns": [
+        "bisa apa",
+        "what can you do",
+        "help",
+        "bantuan",
+        "tolong",
+        "kamu bisa ngapain",
+        "fitur apa saja",
+        "cara pakai"
+      ],
+      "responses": {
+        "en": [
+          "I can explain the method, compare the models, describe the analysis (ablation, style clash, network, robustness), define terms, and look up fighters in the data."
+        ],
+        "id": [
+          "Aku bisa menjelaskan metode, membandingkan model, menjelaskan analisis (ablation, style clash, jaringan, robustness), mengartikan istilah, dan mencari petarung di data."
+        ]
+      }
+    },
+    {
+      "tag": "affirm",
+      "patterns": [
+        "ok",
+        "oke",
+        "okay",
+        "sip",
+        "siap",
+        "baik",
+        "paham",
+        "mengerti",
+        "got it",
+        "nice",
+        "keren",
+        "mantap"
+      ],
+      "responses": {
+        "en": [
+          "Great! Anything else you want to know?"
+        ],
+        "id": [
+          "Siap! Ada lagi yang mau ditanyakan?"
+        ]
+      }
+    },
+    {
+      "tag": "apology",
+      "patterns": [
+        "maaf",
+        "sorry",
+        "my bad",
+        "salah ketik"
+      ],
+      "responses": {
+        "en": [
+          "No problem at all."
+        ],
+        "id": [
+          "Tidak masalah sama sekali."
+        ]
+      }
+    },
+    {
+      "tag": "compliment",
+      "patterns": [
+        "pintar",
+        "hebat",
+        "good job",
+        "bagus",
+        "great answer",
+        "jawabannya bagus"
+      ],
+      "responses": {
+        "en": [
+          "Thank you! Glad it helps."
+        ],
+        "id": [
+          "Terima kasih! Senang kalau membantu."
+        ]
+      }
+    },
+    {
+      "tag": "betting",
+      "patterns": [
+        "taruhan",
+        "betting",
+        "odds",
+        "siapa yang menang",
+        "who will win",
+        "prediksi menang",
+        "bet"
+      ],
+      "responses": {
+        "en": [
+          "PunchLine predicts how a fight ends, not who to bet on. It is an academic project and not betting advice."
+        ],
+        "id": [
+          "PunchLine memprediksi cara pertarungan berakhir, bukan untuk taruhan. Ini proyek akademik dan bukan saran taruhan."
+        ]
+      }
+    }
+  ],
+  "fallback": {
+    "en": [
+      "I could not find that in the PunchLine knowledge base. Try asking about the models, results, fighters, or a term like macro-F1."
+    ],
+    "id": [
+      "Aku tidak menemukannya di basis pengetahuan PunchLine. Coba tanya soal model, hasil, petarung, atau istilah seperti macro-F1."
+    ]
+  },
+  "suggestions": {
+    "en": [
+      "Which model is best?",
+      "What is macro-F1?",
+      "Tell me about a fighter",
+      "How is leakage avoided?"
+    ],
+    "id": [
+      "Model mana yang terbaik?",
+      "Apa itu macro-F1?",
+      "Ceritakan tentang seorang petarung",
+      "Bagaimana menghindari kebocoran data?"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+style,fighter_share,striking volume,striking accuracy,takedowns,takedown accuracy,submission attempts,knockdowns,positional control,KO wins,SUB wins,DEC wins
+S0: KO wins + knockdowns,0.185,0.57,0.02,-0.77,-0.16,-0.8,0.72,-0.82,0.81,-0.76,-0.08
+S1: DEC wins + takedowns,0.195,-0.19,0.03,0.61,0.26,-0.44,-0.43,0.56,-0.3,-0.66,0.63
+S2: submission attempts + SUB wins,0.18,-0.68,-0.37,0.04,-0.2,1.13,-0.46,0.12,-0.66,1.06,-0.41
+S3: DEC wins + striking volume,0.119,-0.01,-0.58,-0.63,-0.66,-0.51,-0.79,-0.54,-0.88,-0.43,0.19
+S4: takedowns + positional control,0.147,-0.06,0.64,1.27,0.74,0.59,0.18,1.23,0.19,0.77,0.06
+S5: KO wins + knockdowns + striking volume,0.174,0.35,0.13,-0.58,-0.12,-0.04,0.53,-0.58,0.54,0.0,-0.33
