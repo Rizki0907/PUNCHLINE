@@ -1,0 +1,13 @@
+feat_1,feat_2,abs_corr
+ape_index,rh_ratio,0.998
+log_n_fights,log_cum_sig_abs,0.897
+height_cm,reach_cm,0.89
+sig_pm,late_sig_per_rnd,0.877
+sub_loss_rate,ewma_sub_l,0.872
+sub_win_rate,ewma_sub_w,0.87
+avg_min,r1_finish_rate,0.864
+dec_win_rate,ewma_dec_w,0.862
+ko_win_rate,ewma_ko_w,0.857
+avg_min,ewma_min,0.852
+ko_loss_rate,ewma_ko_l,0.845
+sig_pm,r1_sig_pm,0.83

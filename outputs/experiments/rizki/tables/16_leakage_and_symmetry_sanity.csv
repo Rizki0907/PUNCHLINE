@@ -1,0 +1,5 @@
+control_test,test_macroF1,expected_behavior
+Original labels (Upgraded GraphSAGE),0.4524,Full predictive signal
+Within-division shuffled labels,0.402,Retains division prior (~0.35-0.40)
+Global shuffled labels,0.2803,Collapses near chance (~0.30-0.34)
+Exact A/B swap max abs prob diff,0.0,Must be ~0.0 (<1e-5)

@@ -1,0 +1,5 @@
+window_years,val_bal_NLL,val_macroF1_raw,val_macroF1_tuned,n_fights
+5,1.064,0.426,0.4227,1442
+8,1.0619,0.4374,0.4269,1442
+12,1.0621,0.4307,0.4261,1442
+all_expanding,1.0681,0.4129,0.4175,1442

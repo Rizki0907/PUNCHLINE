@@ -1,0 +1,5 @@
+experience_bucket,n_bouts,GraphSAGE_Upgraded_F1,XGBoost_Enriched_F1
+Debutant (0 prior),403,0.4333,0.4241
+Low history (1-3),712,0.4155,0.4134
+Mid history (4-9),669,0.4919,0.4721
+Veteran (10+),254,0.4632,0.4616

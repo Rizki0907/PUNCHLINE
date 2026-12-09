@@ -1,0 +1,44 @@
+{
+  "experiment_owner": "Rizki Piji Fathoni (24031554029)",
+  "mode": "FULL",
+  "best_config_name": "C3_Enriched_GatedRes_L1_H64_Mean",
+  "best_hyperparameters": {
+    "hid": 64,
+    "layers": 1,
+    "drop": 0.4,
+    "dropedge": 0.2,
+    "lr": 0.001,
+    "wd": 0.01,
+    "aggr": "mean",
+    "head_mode": "gated_residual",
+    "soft_style_edges": false
+  },
+  "selected_window_years": 8,
+  "class_multipliers": [
+    0.9,
+    0.8,
+    1.0
+  ],
+  "symmetry_max_abs_error": 0.0,
+  "static_reference_macroF1_raw": 0.4404,
+  "static_reference_macroF1_tuned": 0.44,
+  "summary_top_model": {
+    "model": "Hetero-GraphSAGE Upgraded (C3_Enriched_GatedRes_L1_H64_Mean, Cal+Tuned)",
+    "macro_F1": 0.45235846746344405,
+    "CI95_low": 0.42973834503458247,
+    "CI95_high": 0.4761936426553205,
+    "bal_acc": 0.45566744216409655,
+    "acc": 0.4892051030421982,
+    "MCC": 0.18896928067288893,
+    "Kappa": 0.188303472466392,
+    "ROC_AUC": 0.6438837394310877,
+    "PR_AUC_macro": 0.45227025846423036,
+    "PR_AUC_SUB": 0.26837010214537527,
+    "F1_KO": 0.4856943475226797,
+    "F1_SUB": 0.30526315789473685,
+    "F1_DEC": 0.5661178969729156,
+    "bal_NLL": 1.042000651359558,
+    "Brier": 0.6260173738823861,
+    "ECE": 0.00674455347484648
+  }
+}

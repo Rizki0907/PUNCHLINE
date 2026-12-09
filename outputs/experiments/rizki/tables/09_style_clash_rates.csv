@@ -1,0 +1,22 @@
+style_A,style_B,n_bouts,KO_pct,SUB_pct,DEC_pct
+S0: Sub Attempts + SUB Wins,S0: Sub Attempts + SUB Wins,143,23.8,30.8,45.5
+S2: Takedowns + Control Share,S3: DEC Wins + Striking Vol.,66,25.8,28.8,45.5
+S0: Sub Attempts + SUB Wins,S2: Takedowns + Control Share,288,27.4,27.1,45.5
+S0: Sub Attempts + SUB Wins,S5: Takedowns + Control Share,252,20.6,27.0,52.4
+S0: Sub Attempts + SUB Wins,S4: Striking Vol. + KO Wins,262,25.6,26.7,47.7
+S2: Takedowns + Control Share,S2: Takedowns + Control Share,255,38.0,25.9,36.1
+S3: DEC Wins + Striking Vol.,S3: DEC Wins + Striking Vol.,29,20.7,24.1,55.2
+S2: Takedowns + Control Share,S5: Takedowns + Control Share,327,27.5,23.5,48.9
+S0: Sub Attempts + SUB Wins,S1: KO Wins + Knockdowns,217,28.6,23.5,47.9
+S2: Takedowns + Control Share,S4: Striking Vol. + KO Wins,401,36.9,20.0,43.1
+S0: Sub Attempts + SUB Wins,S3: DEC Wins + Striking Vol.,107,21.5,19.6,58.9
+S3: DEC Wins + Striking Vol.,S5: Takedowns + Control Share,109,15.6,15.6,68.8
+S1: KO Wins + Knockdowns,S2: Takedowns + Control Share,389,42.7,14.4,42.9
+S3: DEC Wins + Striking Vol.,S4: Striking Vol. + KO Wins,124,25.8,13.7,60.5
+S4: Striking Vol. + KO Wins,S5: Takedowns + Control Share,331,33.5,13.6,52.9
+S4: Striking Vol. + KO Wins,S4: Striking Vol. + KO Wins,237,35.4,13.5,51.1
+S5: Takedowns + Control Share,S5: Takedowns + Control Share,141,24.1,12.8,63.1
+S1: KO Wins + Knockdowns,S5: Takedowns + Control Share,291,32.6,11.3,56.0
+S1: KO Wins + Knockdowns,S3: DEC Wins + Striking Vol.,118,28.0,10.2,61.9
+S1: KO Wins + Knockdowns,S4: Striking Vol. + KO Wins,524,43.7,10.1,46.2
+S1: KO Wins + Knockdowns,S1: KO Wins + Knockdowns,284,48.6,5.6,45.8

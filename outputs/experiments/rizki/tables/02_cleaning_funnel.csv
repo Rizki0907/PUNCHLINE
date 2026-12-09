@@ -1,0 +1,8 @@
+step,rows,dropped
+Raw fights table,9021,0
+Deduplicated fight_id,9021,0
+Completed event with valid date,9021,0
+Modern UFC era (year >= 2000),8789,232
+Decisive bout (winner == fighter1; excludes Draw/NC),8636,153
+"Mapped to 3-class target (KO/TKO, SUB, DEC)",8612,24
+Distinct fighter pair,8612,0

@@ -1,0 +1,6 @@
+table,rows,cols,exact_dup_rows,primary_key,unique_pk,missing_cells_including_sentinel,missing_pct
+events,807,6,1,event_id,806,0,0.0
+fight_stats_round,42338,14,0,fight_id,8999,448,0.08
+fight_stats_total,17998,13,0,fight_id,8999,378,0.16
+fighters,4629,13,0,fighter_id,4629,9871,16.4
+fights,9021,14,0,fight_id,9021,0,0.0

@@ -1,0 +1,4 @@
+comparison,macroF1_diff,F1_CI95_low,F1_CI95_high,p_bootstrap_F1,balNLL_gain,p_bootstrap_NLL,mcnemar_n10,mcnemar_n01,p_mcnemar
+Upgraded GraphSAGE (Cal+Tuned) vs Baseline GraphSAGE (Raw),0.0109,-0.0049,0.0266,0.2067,0.0073,0.0093,176,114,0.0003
+Upgraded GraphSAGE (Cal+Tuned) vs XGBoost (Baseline),0.006,-0.0105,0.0236,0.508,0.0068,0.104,142,144,0.9528
+Upgraded GraphSAGE (Cal+Tuned) vs XGBoost (Enriched+Tuned),0.0104,-0.007,0.0281,0.2333,0.0081,0.048,141,128,0.4644
