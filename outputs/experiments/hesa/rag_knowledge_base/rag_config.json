@@ -1,0 +1,26 @@
+{
+  "files": {
+    "documents.jsonl": "result, method, glossary and FAQ chunks",
+    "fighters.jsonl": "one card per fighter",
+    "smalltalk.json": "small talk intents and fallback"
+  },
+  "retrieval": {
+    "suggested_embedding": "multilingual-e5 or any multilingual sentence embedding",
+    "top_k": 5,
+    "index_fields": [
+      "title",
+      "text",
+      "keywords"
+    ]
+  },
+  "answer_rules": [
+    "Answer only from retrieved documents.",
+    "Reply in the language of the question (Indonesian or English).",
+    "Quote numbers exactly as in the documents and mention the mode note.",
+    "Only call a model difference significant if the document says the CI excludes 0.",
+    "Never give betting advice.",
+    "Match small talk first, then fall back to retrieval."
+  ],
+  "mode": "FULL",
+  "n_documents": 71
+}

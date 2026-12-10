@@ -1,0 +1,3 @@
+split,fights,first_date,last_date,has_statistics,DEC,KO/TKO,SUB
+test,2038,2023-01-14,2026-11-21,0.9995093228655545,0.488,0.334,0.178
+train,6574,2000-03-10,2022-12-17,1.0,0.469,0.334,0.197

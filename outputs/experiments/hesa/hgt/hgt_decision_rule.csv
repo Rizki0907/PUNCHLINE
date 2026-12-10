@@ -1,0 +1,3 @@
+model,w_SUB,w_DEC,val_F1_argmax,val_F1_tuned,test_F1_argmax,test_F1_tuned,diff,CI95_low,CI95_high,p
+HGT,1.0,1.0718,0.4563,0.461,0.4486,0.4424,-0.0065,-0.0166,0.0039,0.24
+XGBoost,1.0718,0.933,0.4382,0.4537,0.4434,0.447,0.0036,-0.0086,0.0162,0.548

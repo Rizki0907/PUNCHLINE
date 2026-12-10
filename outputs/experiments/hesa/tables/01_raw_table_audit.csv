@@ -1,0 +1,6 @@
+table,rows,columns,duplicate_keys,empty_cells_%,emptiest_column,max_empty_%
+events,807,6,1,0.0,event_id,0.0
+fighters,4629,13,0,12.5,belt,100.0
+fights,9021,14,0,0.0,fight_id,0.0
+fight_stats_total,17998,13,0,0.0,fight_id,0.0
+fight_stats_round,42338,14,0,0.0,fight_id,0.0
