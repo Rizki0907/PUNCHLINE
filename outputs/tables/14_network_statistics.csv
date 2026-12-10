@@ -1,17 +1,18 @@
 measure,value
 Nodes (fighters),2615.0
-Edges (pairs that met),8427.0
+Edges (unique pairs),8427.0
+Total directed fight edges,8612.0
 Density,0.002465617552786072
 Mean degree,6.445124282982792
 Median degree,4.0
 Maximum degree,44.0
-Share of largest component,0.8795411089866156
-Mean shortest path (sample),5.479182608695652
+Largest connected component share,0.8795411089866156
+Mean shortest path (sample),5.522214492753624
 Degree assortativity,0.2177905813155674
 Division assortativity,0.7803686402275585
-Style assortativity,0.05239073596545467
+Style assortativity,0.03917416109631198
 Stance assortativity,0.023772205259720375
-Number of Louvain communities,11.0
-Louvain modularity,0.6815472998390502
-NMI communities vs division,0.6668798695906503
-NMI communities vs style,0.03435102121044104
+Louvain communities,10.0
+Louvain modularity,0.6986652501249637
+NMI communities vs division,0.6896736490819542
+NMI communities vs style,0.03438568091839807

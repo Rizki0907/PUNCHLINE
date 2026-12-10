@@ -1,8 +1,6 @@
-step,rows,dropped
-All rows in fights,9021,0
-Without duplicate fight_id,9021,0
-Has a date (not upcoming),9021,0
-Year >= 2000,8789,232
-Has a winner (not draw/NC),8636,153
-Method is KO/SUB/DEC (no DQ/Overturned),8612,24
-Two different fighters,8612,0
+stage,n_fights,dropped
+1_raw_unique_fights,9021,0
+2_completed_events_with_date,9021,0
+3_modern_era_ge_2000,8789,232
+4_decisive_winner_no_nc_draw,8636,153
+5_valid_3class_label_no_dq_ovt,8612,24

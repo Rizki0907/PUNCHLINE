@@ -1,0 +1,349 @@
+{
+  "mode": "FULL",
+  "train_window_years": 10,
+  "test_years": [
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "best_single_gnn_val": "R-GCN",
+  "selected_configs": {
+    "R-GCN": "RGCN_Decay4yr_H64_L2_B4",
+    "GraphSAGE": "SAGE_JKGated_L3_H64_Mean",
+    "HGT": "HGT_H64_L1_Heads4_Drop045"
+  },
+  "selected_hyperparameters": {
+    "R-GCN": {
+      "hid": 64,
+      "layers": 2,
+      "num_bases": 4,
+      "drop": 0.3,
+      "dropedge": 0.15,
+      "lr": 0.0008,
+      "wd": 0.008,
+      "ls": 0.03,
+      "soft_style": true,
+      "half_life": 4.0
+    },
+    "GraphSAGE": {
+      "hid": 64,
+      "layers": 3,
+      "aggr": "mean",
+      "drop": 0.4,
+      "dropedge": 0.2,
+      "lr": 0.001,
+      "wd": 0.005,
+      "ls": 0.03,
+      "soft_style": true,
+      "half_life": null
+    },
+    "HGT": {
+      "hid": 64,
+      "layers": 1,
+      "heads": 4,
+      "drop": 0.45,
+      "dropedge": 0.2,
+      "lr": 0.0015,
+      "wd": 0.006,
+      "ls": 0.07,
+      "soft_style": true,
+      "half_life": null
+    },
+    "XGBoost": {
+      "max_depth": 3,
+      "learning_rate": 0.035,
+      "subsample": 0.78,
+      "colsample_bytree": 0.72,
+      "min_child_weight": 14,
+      "reg_lambda": 8.0,
+      "reg_alpha": 1.0
+    }
+  },
+  "ensemble_weights": {
+    "R-GCN": 0.597048700402431,
+    "GraphSAGE": 0.005738442489199328,
+    "HGT": 0.3972128571083698
+  },
+  "hybrid_weights": {
+    "Graph Ensemble": 0.5731058256774973,
+    "XGBoost": 0.4268941743225026
+  },
+  "stacker_coef": [
+    [
+      0.19904917360241564,
+      0.11225587121439623,
+      0.03250834389884263,
+      -0.08631771717157286,
+      -0.28245249083112156,
+      0.10757416479266428,
+      0.22045897019312022,
+      0.29994055738817416,
+      -0.25132703776936394,
+      -0.0916023192516285,
+      -0.24550133006754493,
+      -0.04914597752519571,
+      0.007980928321261627,
+      -0.052752083597268226,
+      0.04008361677874768
+    ],
+    [
+      -0.38042383069010316,
+      0.08857152756524724,
+      -0.07799267185710006,
+      0.07976610686403827,
+      0.1513932620077735,
+      -0.2613102647816335,
+      -0.02509012629779412,
+      -0.3687546669712708,
+      0.2211161396162764,
+      0.27727599239544654,
+      0.48786246742789213,
+      0.10599879335525407,
+      -0.005257612164198732,
+      0.06154341866809953,
+      -0.05834179085865139
+    ],
+    [
+      0.18137465708768216,
+      -0.200827398779639,
+      0.0454843279582588,
+      0.006551610307537919,
+      0.13105922882334367,
+      0.15373609998897153,
+      -0.19536884389532863,
+      0.06881410958309754,
+      0.030210898153084424,
+      -0.18567367314381658,
+      -0.242361137360347,
+      -0.056852815830056844,
+      -0.002723316157064759,
+      -0.008791335070834719,
+      0.018258174079909185
+    ]
+  ],
+  "stacker_intercept": [
+    -0.0015996044311134298,
+    -0.03835902104000112,
+    0.039958625471122326
+  ],
+  "stacker_scaler_mean": [
+    -1.1390771127477488,
+    -1.2214921914527355,
+    -1.144901911969094,
+    -1.1296367409502897,
+    -1.2269859663860028,
+    -1.133173162664798,
+    -1.139495906287836,
+    -1.1801948340394344,
+    -1.1410344144966906,
+    -1.1133225933609543,
+    -1.249543371754969,
+    -1.0843870641009565,
+    -0.03193378144889835,
+    0.3196771713872037,
+    -0.18464379710709955
+  ],
+  "stacker_scaler_scale": [
+    0.3810895935247843,
+    0.41547950867261374,
+    0.34643174291845236,
+    0.3658056102663273,
+    0.4038081214031339,
+    0.32163423455307566,
+    0.3502404902810313,
+    0.3506234630927338,
+    0.3066865311647152,
+    0.3070168741979439,
+    0.35872249346832114,
+    0.2831875565439678,
+    0.9527408811355423,
+    1.030056202007217,
+    0.8791019064849156
+  ],
+  "temperatures": {
+    "Always DEC": 1.0,
+    "Division prior": 1.0,
+    "Uniform random": 1.0,
+    "XGBoost": 1.0,
+    "R-GCN": 1.0,
+    "GraphSAGE": 1.0,
+    "HGT": 1.0,
+    "Graph Ensemble (Equal)": 1.0,
+    "Graph Ensemble": 1.0,
+    "Hybrid (Graph+XGB)": 1.0,
+    "Hybrid Meta-Stacker": 1.1400849670459634
+  },
+  "class_multipliers": {
+    "Always DEC": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Division prior": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Uniform random": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "XGBoost": [
+      0.96,
+      0.92,
+      1.0
+    ],
+    "R-GCN": [
+      0.8400000000000001,
+      0.8,
+      1.0
+    ],
+    "GraphSAGE": [
+      0.8400000000000001,
+      0.88,
+      1.0
+    ],
+    "HGT": [
+      1.04,
+      0.8,
+      1.16
+    ],
+    "Graph Ensemble (Equal)": [
+      0.96,
+      0.92,
+      1.12
+    ],
+    "Graph Ensemble": [
+      0.96,
+      0.88,
+      1.12
+    ],
+    "Hybrid (Graph+XGB)": [
+      1.04,
+      0.88,
+      1.2
+    ],
+    "Hybrid Meta-Stacker": [
+      1.04,
+      0.92,
+      1.08
+    ]
+  },
+  "symmetry_max_error": {
+    "R-GCN": 0.0,
+    "GraphSAGE": 0.0,
+    "HGT": 0.0
+  },
+  "style_names": [
+    "S0: sub attempts + SUB wins",
+    "S1: KO wins + knockdowns",
+    "S2: takedowns + positional control",
+    "S3: DEC wins + striking volume",
+    "S4: striking volume + KO wins",
+    "S5: takedowns + positional control + DEC wins"
+  ],
+  "node_feature_names": [
+    "sig_pm",
+    "sig_acc",
+    "sig_abs_pm",
+    "sig_abs_rate",
+    "td_pm",
+    "td_acc",
+    "td_abs_pm",
+    "td_abs_rate",
+    "sub_pm",
+    "sub_abs_pm",
+    "kd_pm",
+    "kd_abs_pm",
+    "ctrl_share",
+    "total_str_acc",
+    "rev_pm",
+    "win_rate",
+    "ko_win_rate",
+    "sub_win_rate",
+    "dec_win_rate",
+    "ko_loss_rate",
+    "sub_loss_rate",
+    "avg_min",
+    "r1_sig_pm",
+    "r1_ctrl_share",
+    "r1_finish_rate",
+    "late_sig_per_rnd",
+    "str_def",
+    "td_def",
+    "sig_diff_pm",
+    "late_round_pace_ratio",
+    "log_n_fights",
+    "days_rest_log",
+    "is_debut",
+    "height_cm",
+    "reach_cm",
+    "weight_kg",
+    "ape_index",
+    "rh_ratio",
+    "reach_missing",
+    "height_missing",
+    "log_cum_sig_abs",
+    "log_cum_kd_abs",
+    "ewma_ko_w",
+    "ewma_sub_w",
+    "ewma_dec_w",
+    "ewma_ko_l",
+    "ewma_sub_l",
+    "ewma_min",
+    "elo_norm",
+    "opp_elo_norm",
+    "pr_dom_log",
+    "pr_vuln_log",
+    "career_span_yr",
+    "fights_last_365d",
+    "recent_fin_3",
+    "recent_kol_3",
+    "gamma_0",
+    "gamma_1",
+    "gamma_2",
+    "gamma_3",
+    "gamma_4",
+    "gamma_5"
+  ],
+  "pair_feature_names": [
+    "div_p_ko",
+    "div_p_sub",
+    "div_p_dec",
+    "is_women",
+    "is_main_event",
+    "is_5rnd_era_main",
+    "is_comain",
+    "is_main_card",
+    "card_pos_norm",
+    "is_apex",
+    "is_ppv",
+    "is_high_altitude",
+    "abs_dhgt",
+    "abs_drch",
+    "abs_dape",
+    "stance_diff",
+    "style_cos",
+    "is_rematch",
+    "log_rematch_n",
+    "rem_prev_ko",
+    "rem_prev_sub",
+    "rem_prev_dec",
+    "ko_danger_clash",
+    "sub_danger_clash",
+    "td_def_clash",
+    "str_def_clash",
+    "dec_rate_prod",
+    "finish_rate_prod",
+    "r1_finish_sum",
+    "abs_elo_diff",
+    "sum_elo",
+    "abs_pr_dom_diff",
+    "min_log_exp",
+    "abs_exp_diff",
+    "has_debut_pair"
+  ],
+  "runtime_seconds": 7100.2
+}

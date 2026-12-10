@@ -1,11 +1,11 @@
 {
   "files": {
-    "documents.jsonl": "result, method, glossary and FAQ chunks",
-    "fighters.jsonl": "one card per fighter",
-    "smalltalk.json": "small talk intents and fallback"
+    "documents.jsonl": "verified methodology, metrics, SHAP, attention, ablation, and glossary chunks",
+    "fighters.jsonl": "per-fighter tactical & PageRank cards",
+    "smalltalk.json": "bilingual smalltalk and fallback"
   },
   "retrieval": {
-    "suggested_embedding": "multilingual-e5 or any multilingual sentence embedding",
+    "suggested_embedding": "multilingual-e5 or text-embedding-3-small",
     "top_k": 5,
     "index_fields": [
       "title",
@@ -14,13 +14,12 @@
     ]
   },
   "answer_rules": [
-    "Answer only from retrieved documents.",
-    "Reply in the language of the question (Indonesian or English).",
-    "Quote numbers exactly as in the documents and mention the mode note.",
-    "Only call a model difference significant if the document says the CI excludes 0.",
-    "Never give betting advice.",
-    "Match small talk first, then fall back to retrieval."
+    "Answer strictly from retrieved documents.",
+    "Reply in the user's language (Indonesian or English).",
+    "Quote metrics exactly and cite 95% CIs before claiming significance.",
+    "Never provide betting advice."
   ],
   "mode": "FULL",
-  "n_documents": 71
+  "n_documents": 68,
+  "n_fighters": 2615
 }

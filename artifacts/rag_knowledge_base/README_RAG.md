@@ -1,6 +1,6 @@
-# PunchLine RAG knowledge base
+# PUNCHLINE Grounded Graph-RAG Knowledge Base
 
-Files: documents.jsonl (71 chunks), fighters.jsonl, smalltalk.json, rag_config.json.
-Each JSONL line has id, category, title, text, keywords. Embed title plus text, retrieve top 5, and answer only from them.
-Check smalltalk.json first for greetings, thanks, and similar messages, and use its fallback when retrieval finds nothing relevant.
-Mode of the source run: FULL.
+- `documents.jsonl`: 68 verified analytical chunks
+- `fighters.jsonl`: 2,615 fighter tactical & PageRank cards
+- `smalltalk.json`, `rag_config.json`: retrieval guardrails & bilingual intents
+- Source execution mode: FULL

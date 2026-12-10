@@ -1,6 +1,6 @@
-table,rows,columns,duplicate_keys,empty_cells_%,emptiest_column,max_empty_%
-events,807,6,1,0.0,event_id,0.0
-fighters,4629,13,0,12.5,belt,100.0
-fights,9021,14,0,0.0,fight_id,0.0
-fight_stats_total,17998,13,0,0.0,fight_id,0.0
-fight_stats_round,42338,14,0,0.0,fight_id,0.0
+table,rows,cols,primary_key,duplicate_pk,null_cells,placeholder_dash_cells,missing_or_dash_pct
+events,807,6,event_id,1,0,0,0.0
+fight_stats_round,42338,14,fight_id+round_num+fighter_id,0,0,448,0.08
+fight_stats_total,17998,13,fight_id+fighter_id,0,0,378,0.16
+fighters,4629,13,fighter_id,0,7523,2348,16.4
+fights,9021,14,fight_id,0,0,0,0.0

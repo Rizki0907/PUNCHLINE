@@ -1,7 +1,7 @@
-style,fighter_share,striking volume,striking accuracy,takedowns,takedown accuracy,submission attempts,knockdowns,positional control,KO wins,SUB wins,DEC wins
-S0: KO wins + knockdowns,0.185,0.57,0.02,-0.77,-0.16,-0.8,0.72,-0.82,0.81,-0.76,-0.08
-S1: DEC wins + takedowns,0.195,-0.19,0.03,0.61,0.26,-0.44,-0.43,0.56,-0.3,-0.66,0.63
-S2: submission attempts + SUB wins,0.18,-0.68,-0.37,0.04,-0.2,1.13,-0.46,0.12,-0.66,1.06,-0.41
-S3: DEC wins + striking volume,0.119,-0.01,-0.58,-0.63,-0.66,-0.51,-0.79,-0.54,-0.88,-0.43,0.19
-S4: takedowns + positional control,0.147,-0.06,0.64,1.27,0.74,0.59,0.18,1.23,0.19,0.77,0.06
-S5: KO wins + knockdowns + striking volume,0.174,0.35,0.13,-0.58,-0.12,-0.04,0.53,-0.58,0.54,0.0,-0.33
+style_id,style_name,n_fighters_final,z_sig_pm,z_sig_acc,z_td_pm,z_td_acc,z_sub_pm,z_kd_pm,z_ctrl_share,z_ko_win_rate,z_sub_win_rate,z_dec_win_rate
+0,S0: sub attempts + SUB wins,412,-0.71,-0.333,0.127,-0.168,1.191,-0.51,0.213,-0.704,1.134,-0.41
+1,S1: KO wins + knockdowns,459,0.533,0.034,-0.7,-0.133,-0.793,0.678,-0.75,0.775,-0.755,-0.025
+2,S2: takedowns + positional control,225,0.126,0.933,1.132,0.761,0.725,0.52,1.119,0.463,0.839,-0.179
+3,S3: DEC wins + striking volume,420,-0.1,-0.393,-0.358,-0.468,-0.535,-0.759,-0.315,-0.832,-0.603,0.226
+4,S4: striking volume + KO wins,664,0.306,-0.029,-0.613,-0.19,-0.041,0.279,-0.595,0.293,0.035,-0.242
+5,S5: takedowns + positional control + DEC wins,435,-0.289,-0.007,0.933,0.39,-0.316,-0.4,0.859,-0.242,-0.423,0.688

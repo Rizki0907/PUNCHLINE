@@ -1,31 +1,31 @@
-fighter,n_fight,win_rate,pagerank,rank_pagerank,rank_winrate,rank_diff
-Islam Makhachev,19,0.9474,0.0088,1.0,15.0,14.0
-Sean Strickland,25,0.72,0.0084,2.0,152.5,150.5
-Adriano Martins,7,0.5714,0.008,3.0,515.0,512.0
-Alexander Volkanovski,19,0.8421,0.0062,4.0,53.5,49.5
-Justin Gaethje,16,0.6875,0.0059,5.0,209.0,204.0
-Merab Dvalishvili,18,0.7778,0.0056,6.0,101.5,95.5
-Jon Jones,22,1.0,0.0053,7.0,7.5,0.5
-Khamzat Chimaev,10,0.9,0.0052,8.0,23.5,15.5
-Donald Cerrone,37,0.6216,0.005,9.0,345.0,336.0
-Petr Yan,16,0.8125,0.0047,10.0,72.0,62.0
-Max Holloway,33,0.7273,0.0047,11.0,143.5,132.5
-Dustin Poirier,31,0.7097,0.0047,12.0,177.0,165.0
-Francis Ngannou,14,0.8571,0.0047,13.0,46.5,33.5
-Stipe Miocic,19,0.7368,0.0045,14.0,133.0,119.0
-Amanda Nunes,19,0.8421,0.0043,15.0,53.5,38.5
-Charles Oliveira,36,0.6944,0.0043,16.0,196.0,180.0
-Dricus Du Plessis,11,0.9091,0.0042,17.0,19.0,2.0
-Derrick Lewis,32,0.625,0.0041,18.0,334.0,316.0
-Curtis Blaydes,21,0.7143,0.0038,19.0,165.0,146.0
-Ilia Topuria,10,0.9,0.0038,20.0,23.5,3.5
-Ciryl Gane,14,0.8571,0.0037,21.0,46.5,25.5
-Aljamain Sterling,23,0.7391,0.0037,22.0,131.0,109.0
-Ian Machado Garry,12,0.8333,0.0035,23.0,61.0,38.0
-Kamaru Usman,20,0.8,0.0035,24.0,83.5,59.5
-Israel Adesanya,19,0.6842,0.0034,25.0,212.5,187.5
-Alex Pereira,13,0.7692,0.0034,26.0,108.5,82.5
-Sean O'Malley,15,0.8,0.0033,27.0,83.5,56.5
-Valentina Shevchenko,18,0.8333,0.0032,28.0,61.0,33.0
-Robert Whittaker,25,0.72,0.0032,29.0,152.5,123.5
-Leon Edwards,19,0.7368,0.0031,30.0,133.0,103.0
+fighter,division,style,n_fight,win_rate,pagerank_dominance,pagerank_vulnerability,rank_dom,rank_winrate,rank_diff
+Islam Makhachev,Lightweight,S2: takedowns + positional control,19,0.94737,0.00878,0.0002,1.0,15.0,14.0
+Sean Strickland,Middleweight,S1: KO wins + knockdowns,25,0.72,0.0084,0.00028,2.0,152.5,150.5
+Adriano Martins,Lightweight,S4: striking volume + KO wins,7,0.57143,0.00804,0.00027,3.0,515.0,512.0
+Alexander Volkanovski,Featherweight,S1: KO wins + knockdowns,19,0.84211,0.00616,0.00017,4.0,53.5,49.5
+Justin Gaethje,Lightweight,S1: KO wins + knockdowns,16,0.6875,0.00593,0.00023,5.0,209.0,204.0
+Merab Dvalishvili,Bantamweight,S5: takedowns + positional control + DEC wins,18,0.77778,0.00557,0.00028,6.0,101.5,95.5
+Jon Jones,Light Heavyweight,S2: takedowns + positional control,22,1.0,0.00528,0.00014,7.0,7.5,0.5
+Khamzat Chimaev,Middleweight,S2: takedowns + positional control,10,0.9,0.00523,0.00015,8.0,23.5,15.5
+Donald Cerrone,Lightweight,S4: striking volume + KO wins,37,0.62162,0.00499,0.00054,9.0,345.0,336.0
+Petr Yan,Bantamweight,S1: KO wins + knockdowns,16,0.8125,0.00474,0.00019,10.0,72.0,62.0
+Max Holloway,Featherweight,S4: striking volume + KO wins,33,0.72727,0.00469,0.00028,11.0,143.5,132.5
+Dustin Poirier,Lightweight,S4: striking volume + KO wins,31,0.70968,0.00468,0.00032,12.0,177.0,165.0
+Francis Ngannou,Heavyweight,S1: KO wins + knockdowns,14,0.85714,0.00466,0.00018,13.0,46.5,33.5
+Stipe Miocic,Heavyweight,S1: KO wins + knockdowns,19,0.73684,0.00447,0.00023,14.0,133.0,119.0
+Amanda Nunes,Women's Bantamweight,S2: takedowns + positional control,19,0.84211,0.00434,0.00028,15.0,53.5,38.5
+Charles Oliveira,Lightweight,S0: sub attempts + SUB wins,36,0.69444,0.00428,0.00036,16.0,196.0,180.0
+Dricus Du Plessis,Middleweight,S4: striking volume + KO wins,11,0.90909,0.00424,0.00016,17.0,19.0,2.0
+Derrick Lewis,Heavyweight,S1: KO wins + knockdowns,32,0.625,0.0041,0.00058,18.0,334.0,316.0
+Curtis Blaydes,Heavyweight,S2: takedowns + positional control,21,0.71429,0.00382,0.00026,19.0,165.0,146.0
+Ilia Topuria,Featherweight,S2: takedowns + positional control,10,0.9,0.00378,0.00016,20.0,23.5,3.5
+Ciryl Gane,Heavyweight,S4: striking volume + KO wins,14,0.85714,0.00372,0.00016,21.0,46.5,25.5
+Aljamain Sterling,Bantamweight,S5: takedowns + positional control + DEC wins,23,0.73913,0.00366,0.00031,22.0,131.0,109.0
+Ian Machado Garry,Welterweight,S1: KO wins + knockdowns,12,0.83333,0.00349,0.00017,23.0,61.0,38.0
+Kamaru Usman,Welterweight,S5: takedowns + positional control + DEC wins,20,0.8,0.00348,0.0002,24.0,83.5,59.5
+Israel Adesanya,Middleweight,S1: KO wins + knockdowns,19,0.68421,0.00336,0.00025,25.0,212.5,187.5
+Alex Pereira,Light Heavyweight,S1: KO wins + knockdowns,13,0.76923,0.00335,0.00018,26.0,108.5,82.5
+Sean O'Malley,Bantamweight,S1: KO wins + knockdowns,15,0.8,0.00326,0.00021,27.0,83.5,56.5
+Valentina Shevchenko,Women's Flyweight,S5: takedowns + positional control + DEC wins,18,0.83333,0.00322,0.00019,28.0,61.0,33.0
+Robert Whittaker,Middleweight,S1: KO wins + knockdowns,25,0.72,0.00322,0.00035,29.0,152.5,123.5
+Leon Edwards,Welterweight,S5: takedowns + positional control + DEC wins,19,0.73684,0.00309,0.00026,30.0,133.0,103.0

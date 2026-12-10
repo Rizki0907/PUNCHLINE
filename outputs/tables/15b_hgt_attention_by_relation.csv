@@ -1,0 +1,10 @@
+layer,relation,source_type,attention_mass,edges,attention_share,edge_share,lift
+1,beat_dec,fighter,0.1474,15806,0.1474,0.1592,0.9259
+1,beat_ko,fighter,0.108,10975,0.108,0.1105,0.9774
+1,beat_sub,fighter,0.0652,6403,0.0652,0.0645,1.0106
+1,div_has,division,0.139,10259,0.139,0.1033,1.3453
+1,lost_dec,fighter,0.1161,15806,0.1161,0.1592,0.7296
+1,lost_ko,fighter,0.0756,10975,0.0756,0.1105,0.6841
+1,lost_sub,fighter,0.0461,6403,0.0461,0.0645,0.7151
+1,stance_has,stance,0.129,10259,0.129,0.1033,1.2485
+1,style_has,style,0.1737,12421,0.1737,0.1251,1.3885
