@@ -7,7 +7,7 @@ This directory isolates per-member model exploration notebooks so all four colla
 | Member | Model & Exploration Focus | Notebook File | Output Directory | Track Status |
 | :-- | :-- | :-- | :-- | :-- |
 | **Rizki Piji Fathoni** | **Hetero-GraphSAGE** + Leakage Fixes, Pre-Fight Context (`is_main_event`/`is_apex`), Defense/Elo/PageRank, Per-Round Sport Science & `JK-Gated` Architecture | **`exp_rizki_graphsage_v2.ipynb` `[FINAL]`** *(v1 EDA/Audit/PSI/GMM foundation: `exp_rizki_graphsage.ipynb`)* | `outputs/experiments/rizki_v2/` *(v1: `outputs/experiments/rizki/`)* | **FINALIZED** (`V2_03` 5-seed Macro-F1 = **`0.4615`**; `V2_02` ROC-AUC = **`0.6472`**, Bal NLL = **`1.0400`**, PR-AUC SUB = **`0.2711`**, Main Event = **`0.5398`**) |
-| Alfin Jayadi | **R-GCN** + Temporal Decay Edge Weighting & Style Clustering Validation | `exp_alfin_rgcn.ipynb` | `outputs/experiments/alfin/` | In Progress |
+| **Alfin Jayadi** | **R-GCN (JK-Gated)** + Temporal Decay Edge Weighting, Optuna & Style Clustering Validation | `exp_alfin_rgcn.ipynb` **`[FINAL]`** | `outputs/experiments/alfin/` | **FINALIZED** (`RGCN_JK_Optuna_Tuned` `τ=2.0yr`, Tuned Macro-F1 = **`0.4510`**, `+0.0207` vs XGBoost `p=0.05`; Unweighted Bal NLL = **`1.0441`**, Symmetry = `0.0`) |
 | Mylovia Mahesa Ayu (Hesa) | **HGT** + Attention Analysis, Loss/Imbalance Tuning & Optuna Search | `exp_hesa_hgt.ipynb` | `outputs/experiments/hesa/` | **Executed** (HGT Optuna `hid=64, L=1, heads=4`, Val Bal NLL = `1.0419`, Test Macro-F1 = `0.4485`; relation attention mass & `K=2..8` style clustering audit) |
 | Nazril Ravi Pratama | **Validation-Weighted Ensemble**, Calibration, Hybrid Stacking & Integration | `exp_nazril_ensemble.ipynb` | `outputs/experiments/nazril/` | In Progress |
 
