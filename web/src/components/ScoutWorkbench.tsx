@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { MatchupPrediction } from "@/lib/types";
+import {
+  getCachedPrediction,
+  getCachedRoster,
+  loadFullRoster,
+  setCachedPrediction,
+} from "@/lib/rosterClient";
 import { ProbBar } from "./ProbBar";
 
 export interface FighterOption {
@@ -113,15 +120,19 @@ function callBadge(call: string): string {
 
 export function ScoutWorkbench({
   initialPrediction,
-  fighters,
+  initialFighters,
   divisions,
   presets,
 }: {
   initialPrediction: MatchupPrediction;
-  fighters: FighterOption[];
+  initialFighters: FighterOption[];
   divisions: string[];
   presets: ScoutPreset[];
 }) {
+  const searchParams = useSearchParams();
+  const [fighters, setFighters] = useState<FighterOption[]>(
+    () => getCachedRoster() ?? initialFighters
+  );
   const [pred, setPred] = useState<MatchupPrediction>(initialPrediction);
   const [uA, setUA] = useState<number>(initialPrediction.fighterA.u);
   const [uB, setUB] = useState<number>(initialPrediction.fighterB.u);
@@ -135,12 +146,52 @@ export function ScoutWorkbench({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [liveSwapDelta, setLiveSwapDelta] = useState<number | null>(null);
+  const appliedParamsRef = useRef(false);
+
+  useEffect(() => {
+    setCachedPrediction(
+      initialPrediction.fighterA.u,
+      initialPrediction.fighterB.u,
+      initialPrediction.fighterA.div_id,
+      initialPrediction.context,
+      initialPrediction
+    );
+    let mounted = true;
+    void loadFullRoster().then((all) => {
+      if (mounted && all.length > 0) setFighters(all);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [initialPrediction]);
 
   const fighterMap = useMemo(() => {
     const m = new Map<number, FighterOption>();
     for (const f of fighters) m.set(f.u, f);
+    if (!m.has(pred.fighterA.u)) {
+      m.set(pred.fighterA.u, {
+        u: pred.fighterA.u,
+        name: pred.fighterA.name,
+        div: pred.fighterA.div,
+        div_id: pred.fighterA.div_id,
+        style: pred.fighterA.style,
+        n_fights: pred.fighterA.n_fights,
+        pr_dom: pred.fighterA.pr_dom,
+      });
+    }
+    if (!m.has(pred.fighterB.u)) {
+      m.set(pred.fighterB.u, {
+        u: pred.fighterB.u,
+        name: pred.fighterB.name,
+        div: pred.fighterB.div,
+        div_id: pred.fighterB.div_id,
+        style: pred.fighterB.style,
+        n_fights: pred.fighterB.n_fights,
+        pr_dom: pred.fighterB.pr_dom,
+      });
+    }
     return m;
-  }, [fighters]);
+  }, [fighters, pred]);
 
   const optA = fighterMap.get(uA) ?? fighters[0];
   const optB = fighterMap.get(uB) ?? fighters[1];
@@ -157,6 +208,16 @@ export function ScoutWorkbench({
       return;
     }
     setErrorMsg(null);
+
+    if (!comparePrev) {
+      const cached = getCachedPrediction(nextA, nextB, nextDiv, ctx);
+      if (cached) {
+        setLiveSwapDelta(null);
+        setPred(cached);
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/predict", {
@@ -175,6 +236,7 @@ export function ScoutWorkbench({
         return;
       }
       const nextPred = payload as MatchupPrediction;
+      setCachedPrediction(nextA, nextB, nextDiv, ctx, nextPred);
       if (comparePrev) {
         const diff = Math.max(
           Math.abs(nextPred.models.metaStacker.ko - comparePrev.models.metaStacker.ko),
@@ -193,17 +255,47 @@ export function ScoutWorkbench({
     }
   }
 
+  useEffect(() => {
+    if (appliedParamsRef.current) return;
+    const aStr = searchParams.get("a");
+    const bStr = searchParams.get("b");
+    if (aStr === null || bStr === null) return;
+    const pA = Number(aStr);
+    const pB = Number(bStr);
+    if (!Number.isInteger(pA) || !Number.isInteger(pB) || pA === pB || pA < 0 || pB < 0) return;
+    appliedParamsRef.current = true;
+    if (pA === initialPrediction.fighterA.u && pB === initialPrediction.fighterB.u) return;
+    setUA(pA);
+    setUB(pB);
+    const knownA = fighterMap.get(pA);
+    const nextDiv = knownA?.div_id ?? divId;
+    setDivId(nextDiv);
+    void fetchPrediction(pA, pB, nextDiv, {
+      isMainEvent: true,
+      isApex: false,
+      isPpv: true,
+      isHighAltitude: false,
+    });
+  }, [searchParams, initialPrediction, fighterMap, divId]);
+
   function handleSwap() {
+    const prev = pred;
     const nextA = uB;
     const nextB = uA;
     setUA(nextA);
     setUB(nextB);
+    setLiveSwapDelta(0);
+    setPred({
+      ...prev,
+      fighterA: prev.fighterB,
+      fighterB: prev.fighterA,
+    });
     void fetchPrediction(
       nextA,
       nextB,
       divId,
       { isMainEvent, isApex, isPpv, isHighAltitude },
-      pred
+      prev
     );
   }
 
@@ -228,51 +320,19 @@ export function ScoutWorkbench({
   const ms = pred.models.metaStacker;
 
   const tapeRows = [
-    {
-      label: "Height (cm)",
-      a: fA.hgt.toFixed(1),
-      b: fB.hgt.toFixed(1),
-    },
-    {
-      label: "Reach (cm)",
-      a: fA.rch.toFixed(1),
-      b: fB.rch.toFixed(1),
-    },
+    { label: "Height (cm)", a: fA.hgt.toFixed(1), b: fB.hgt.toFixed(1) },
+    { label: "Reach (cm)", a: fA.rch.toFixed(1), b: fB.rch.toFixed(1) },
     {
       label: "Ape index (cm)",
       a: `${fA.ape >= 0 ? "+" : ""}${fA.ape.toFixed(1)}`,
       b: `${fB.ape >= 0 ? "+" : ""}${fB.ape.toFixed(1)}`,
     },
-    {
-      label: "UFC bouts",
-      a: String(fA.n_fights),
-      b: String(fB.n_fights),
-    },
-    {
-      label: "Win rate",
-      a: `${(fA.win_rate * 100).toFixed(1)}%`,
-      b: `${(fB.win_rate * 100).toFixed(1)}%`,
-    },
-    {
-      label: "Dominance PageRank",
-      a: fA.pr_dom.toFixed(5),
-      b: fB.pr_dom.toFixed(5),
-    },
-    {
-      label: "Sig. strikes / min",
-      a: fA.stats.sig_pm.toFixed(2),
-      b: fB.stats.sig_pm.toFixed(2),
-    },
-    {
-      label: "Takedowns / 15m",
-      a: (fA.stats.td_pm * 15).toFixed(2),
-      b: (fB.stats.td_pm * 15).toFixed(2),
-    },
-    {
-      label: "Control time share",
-      a: `${(fA.stats.ctrl_share * 100).toFixed(1)}%`,
-      b: `${(fB.stats.ctrl_share * 100).toFixed(1)}%`,
-    },
+    { label: "UFC bouts", a: String(fA.n_fights), b: String(fB.n_fights) },
+    { label: "Win rate", a: `${(fA.win_rate * 100).toFixed(1)}%`, b: `${(fB.win_rate * 100).toFixed(1)}%` },
+    { label: "Dominance PageRank", a: fA.pr_dom.toFixed(5), b: fB.pr_dom.toFixed(5) },
+    { label: "Sig. strikes / min", a: fA.stats.sig_pm.toFixed(2), b: fB.stats.sig_pm.toFixed(2) },
+    { label: "Takedowns / 15m", a: (fA.stats.td_pm * 15).toFixed(2), b: (fB.stats.td_pm * 15).toFixed(2) },
+    { label: "Control time share", a: `${(fA.stats.ctrl_share * 100).toFixed(1)}%`, b: `${(fB.stats.ctrl_share * 100).toFixed(1)}%` },
     {
       label: "KO / SUB win rate",
       a: `${(fA.stats.ko_win_rate * 100).toFixed(0)}% / ${(fA.stats.sub_win_rate * 100).toFixed(0)}%`,
@@ -493,7 +553,7 @@ export function ScoutWorkbench({
             <span className="muted-text num">
               Live server inference {pred.latencyMs.toFixed(1)} ms ({loading ? "updating" : "ready"})
             </span>
-            <Link href={askHref} className="btn btn-primary btn-compact">
+            <Link href={askHref} prefetch={true} className="btn btn-primary btn-compact">
               Ask RAG Assistant about this matchup
             </Link>
           </div>
@@ -556,10 +616,10 @@ export function ScoutWorkbench({
           </div>
 
           <div className="row-between">
-            <Link href={`/fighters?u=${fA.u}`} className="btn btn-secondary btn-compact">
+            <Link href={`/fighters?u=${fA.u}`} prefetch={true} className="btn btn-secondary btn-compact">
               Inspect {fA.name}
             </Link>
-            <Link href={`/fighters?u=${fB.u}`} className="btn btn-secondary btn-compact">
+            <Link href={`/fighters?u=${fB.u}`} prefetch={true} className="btn btn-secondary btn-compact">
               Inspect {fB.name}
             </Link>
           </div>

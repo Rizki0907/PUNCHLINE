@@ -1,6 +1,8 @@
 import Link from "next/link";
 import analyticsRaw from "@/data/analytics_bundle.json";
-import { getCatalog, predictMatchup } from "@/lib/predictEngine";
+import { getCatalog } from "@/lib/catalog";
+import { predictMatchup } from "@/lib/predictEngine";
+import type { MatchupPrediction } from "@/lib/types";
 import { HeroMatchupWidget, type MarqueePreset } from "@/components/HeroMatchupWidget";
 import { StyleClashMatrix, type StyleClashRow } from "@/components/StyleClashMatrix";
 import { AblationChart, type AblationRow } from "@/components/AblationChart";
@@ -53,14 +55,26 @@ function resolvePresets(): MarqueePreset[] {
 
 export default function OverviewPage() {
   const presets = resolvePresets();
+  const presetPredictions: Record<string, MatchupPrediction> = {};
+  for (const p of presets) {
+    presetPredictions[p.label] = predictMatchup(p.uA, p.uB, {
+      divId: p.divId,
+      isMainEvent: true,
+      isApex: false,
+      isPpv: true,
+      isHighAltitude: false,
+    });
+  }
   const primary = presets[0] ?? { uA: 0, uB: 1, divId: 0, label: "Featured" };
-  const initialPrediction = predictMatchup(primary.uA, primary.uB, {
-    divId: primary.divId,
-    isMainEvent: true,
-    isApex: false,
-    isPpv: true,
-    isHighAltitude: false,
-  });
+  const initialPrediction =
+    presetPredictions[primary.label] ??
+    predictMatchup(primary.uA, primary.uB, {
+      divId: primary.divId,
+      isMainEvent: true,
+      isApex: false,
+      isPpv: true,
+      isHighAltitude: false,
+    });
 
   const analytics = analyticsRaw as unknown as {
     main_results: MainResultRow[];
@@ -91,7 +105,11 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          <HeroMatchupWidget initialPrediction={initialPrediction} presets={presets} />
+          <HeroMatchupWidget
+            initialPrediction={initialPrediction}
+            presets={presets}
+            presetPredictions={presetPredictions}
+          />
         </div>
       </section>
 

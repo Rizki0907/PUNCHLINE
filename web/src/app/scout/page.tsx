@@ -1,4 +1,6 @@
-import { getCatalog, predictMatchup } from "@/lib/predictEngine";
+import { Suspense } from "react";
+import { getCatalog } from "@/lib/catalog";
+import { predictMatchup } from "@/lib/predictEngine";
 import {
   ScoutWorkbench,
   type FighterOption,
@@ -19,12 +21,7 @@ const MARQUEE_NAMES: Array<[string, string, string]> = [
   ["Ian Machado Garry", "Kamaru Usman", "Garry vs Usman"],
 ];
 
-export default async function ScoutPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ a?: string; b?: string }>;
-}) {
-  const params = await searchParams;
+export default function ScoutPage() {
   const catalog = getCatalog();
 
   const byName = new Map(catalog.fighters.map((f) => [f.name.toLowerCase(), f]));
@@ -40,26 +37,17 @@ export default async function ScoutPage({
   const defaultA = presets[0]?.uA ?? 0;
   const defaultB = presets[0]?.uB ?? 1;
 
-  const parsedA = params.a !== undefined ? Number(params.a) : defaultA;
-  const parsedB = params.b !== undefined ? Number(params.b) : defaultB;
-  const validA = Number.isInteger(parsedA) && parsedA >= 0 && parsedA < catalog.fighters.length ? parsedA : defaultA;
-  const validB =
-    Number.isInteger(parsedB) && parsedB >= 0 && parsedB < catalog.fighters.length && parsedB !== validA
-      ? parsedB
-      : validA === defaultB
-        ? defaultA
-        : defaultB;
-
-  const initialPrediction = predictMatchup(validA, validB, {
-    divId: catalog.fighters[validA].div_id,
+  const initialPrediction = predictMatchup(defaultA, defaultB, {
+    divId: catalog.fighters[defaultA].div_id,
     isMainEvent: true,
     isApex: false,
     isPpv: true,
     isHighAltitude: false,
   });
 
-  const fighterOptions: FighterOption[] = [...catalog.fighters]
+  const initialFighters: FighterOption[] = [...catalog.fighters]
     .sort((x, y) => y.pr_dom - x.pr_dom)
+    .slice(0, 40)
     .map((f) => ({
       u: f.u,
       name: f.name,
@@ -83,12 +71,14 @@ export default async function ScoutPage({
 
       <section className="page-section">
         <div className="container">
-          <ScoutWorkbench
-            initialPrediction={initialPrediction}
-            fighters={fighterOptions}
-            divisions={catalog.divisions}
-            presets={presets}
-          />
+          <Suspense fallback={null}>
+            <ScoutWorkbench
+              initialPrediction={initialPrediction}
+              initialFighters={initialFighters}
+              divisions={catalog.divisions}
+              presets={presets}
+            />
+          </Suspense>
         </div>
       </section>
     </>

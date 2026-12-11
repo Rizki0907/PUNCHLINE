@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import analyticsRaw from "@/data/analytics_bundle.json";
-import { getCatalog } from "@/lib/predictEngine";
+import { getCatalog } from "@/lib/catalog";
 import { buildFighterDetail } from "@/lib/fighterDetail";
 import {
   FighterExplorer,
@@ -13,25 +14,13 @@ export const metadata = {
     "Browse 2,615 UFC fighter nodes, directed fight ego-networks, GMM fighting styles, HGT relation attention, and ablations.",
 };
 
-export default async function FightersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ u?: string }>;
-}) {
-  const params = await searchParams;
+export default function FightersPage() {
   const catalog = getCatalog();
-
   const sorted = [...catalog.fighters].sort((a, b) => b.pr_dom - a.pr_dom);
   const defaultU = sorted[0]?.u ?? 0;
-  const parsedU = params.u !== undefined ? Number(params.u) : defaultU;
-  const validU =
-    Number.isInteger(parsedU) && parsedU >= 0 && parsedU < catalog.fighters.length
-      ? parsedU
-      : defaultU;
+  const initialDetail = buildFighterDetail(defaultU)!;
 
-  const initialDetail = buildFighterDetail(validU) ?? buildFighterDetail(defaultU)!;
-
-  const roster: RosterItem[] = sorted.map((f) => ({
+  const initialRoster: RosterItem[] = sorted.slice(0, 40).map((f) => ({
     u: f.u,
     id: f.id,
     name: f.name,
@@ -79,11 +68,14 @@ export default async function FightersPage({
 
       <section className="page-section">
         <div className="container">
-          <FighterExplorer
-            roster={roster}
-            initialDetail={initialDetail}
-            analytics={analytics}
-          />
+          <Suspense fallback={null}>
+            <FighterExplorer
+              initialRoster={initialRoster}
+              totalCount={catalog.fighters.length}
+              initialDetail={initialDetail}
+              analytics={analytics}
+            />
+          </Suspense>
         </div>
       </section>
     </>

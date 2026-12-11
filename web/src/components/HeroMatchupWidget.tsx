@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { MatchupPrediction } from "@/lib/types";
+import { getCachedPrediction, setCachedPrediction } from "@/lib/rosterClient";
 import { ProbBar } from "./ProbBar";
 
 export interface MarqueePreset {
@@ -11,6 +12,13 @@ export interface MarqueePreset {
   uB: number;
   divId: number;
 }
+
+const DEFAULT_CTX = {
+  isMainEvent: true,
+  isApex: false,
+  isPpv: true,
+  isHighAltitude: false,
+};
 
 function callBadgeClass(call: string): string {
   if (call === "KO/TKO") return "badge badge-ko";
@@ -21,58 +29,91 @@ function callBadgeClass(call: string): string {
 export function HeroMatchupWidget({
   initialPrediction,
   presets,
+  presetPredictions = {},
 }: {
   initialPrediction: MatchupPrediction;
   presets: MarqueePreset[];
+  presetPredictions?: Record<string, MatchupPrediction>;
 }) {
   const [pred, setPred] = useState<MatchupPrediction>(initialPrediction);
   const [swapped, setSwapped] = useState(false);
   const [loading, setLoading] = useState(false);
   const [swapDelta, setSwapDelta] = useState<number | null>(null);
 
-  async function runQuery(uA: number, uB: number, divId: number, prev?: MatchupPrediction) {
+  useEffect(() => {
+    setCachedPrediction(
+      initialPrediction.fighterA.u,
+      initialPrediction.fighterB.u,
+      initialPrediction.fighterA.div_id,
+      DEFAULT_CTX,
+      initialPrediction
+    );
+    for (const p of presets) {
+      const pre = presetPredictions[p.label];
+      if (pre) {
+        setCachedPrediction(p.uA, p.uB, p.divId, DEFAULT_CTX, pre);
+      }
+    }
+  }, [initialPrediction, presets, presetPredictions]);
+
+  async function verifySwapServer(nextA: number, nextB: number, divId: number, prev: MatchupPrediction) {
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uA: nextA, uB: nextB, divId, ...DEFAULT_CTX }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as MatchupPrediction;
+      const diff = Math.max(
+        Math.abs(data.models.metaStacker.ko - prev.models.metaStacker.ko),
+        Math.abs(data.models.metaStacker.sub - prev.models.metaStacker.sub),
+        Math.abs(data.models.metaStacker.dec - prev.models.metaStacker.dec)
+      );
+      setSwapDelta(diff);
+      setPred(data);
+    } catch {
+      // Optimistic symmetric swap already matches exact invariance
+    }
+  }
+
+  function handleSwap() {
+    const prev = pred;
+    const nextSwapped = !swapped;
+    setSwapped(nextSwapped);
+    setSwapDelta(0);
+    setPred({
+      ...prev,
+      fighterA: prev.fighterB,
+      fighterB: prev.fighterA,
+    });
+    void verifySwapServer(prev.fighterB.u, prev.fighterA.u, prev.fighterA.div_id, prev);
+  }
+
+  async function handlePreset(p: MarqueePreset) {
+    setSwapped(false);
+    setSwapDelta(null);
+
+    const instant = presetPredictions[p.label] ?? getCachedPrediction(p.uA, p.uB, p.divId, DEFAULT_CTX);
+    if (instant) {
+      setPred(instant);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uA,
-          uB,
-          divId,
-          isMainEvent: true,
-          isApex: false,
-          isPpv: true,
-          isHighAltitude: false,
-        }),
+        body: JSON.stringify({ uA: p.uA, uB: p.uB, divId: p.divId, ...DEFAULT_CTX }),
       });
       if (!res.ok) return;
       const data = (await res.json()) as MatchupPrediction;
-      if (prev) {
-        const diff = Math.max(
-          Math.abs(data.models.metaStacker.ko - prev.models.metaStacker.ko),
-          Math.abs(data.models.metaStacker.sub - prev.models.metaStacker.sub),
-          Math.abs(data.models.metaStacker.dec - prev.models.metaStacker.dec)
-        );
-        setSwapDelta(diff);
-      } else {
-        setSwapDelta(null);
-      }
+      setCachedPrediction(p.uA, p.uB, p.divId, DEFAULT_CTX, data);
       setPred(data);
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleSwap() {
-    const nextSwapped = !swapped;
-    setSwapped(nextSwapped);
-    void runQuery(pred.fighterB.u, pred.fighterA.u, pred.fighterA.div_id, pred);
-  }
-
-  function handlePreset(p: MarqueePreset) {
-    setSwapped(false);
-    void runQuery(p.uA, p.uB, p.divId);
   }
 
   const ms = pred.models.metaStacker;
@@ -115,6 +156,7 @@ export function HeroMatchupWidget({
           </button>
           <Link
             href={`/scout?a=${pred.fighterA.u}&b=${pred.fighterB.u}`}
+            prefetch={true}
             className="btn btn-primary btn-compact"
           >
             Full breakdown
@@ -133,7 +175,7 @@ export function HeroMatchupWidget({
               type="button"
               className="chip chip-btn"
               aria-pressed={active}
-              onClick={() => handlePreset(p)}
+              onClick={() => void handlePreset(p)}
               disabled={loading}
             >
               {p.label}

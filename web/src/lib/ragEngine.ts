@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import ragBundleRaw from "@/data/rag_web_bundle.json";
-import { getCatalog, predictMatchup } from "./predictEngine";
+import { getCatalog } from "./catalog";
 import type { MatchupPrediction, RagChatResponse, RetrievedChunkDTO } from "./types";
 
 interface RawChunk {
@@ -31,6 +31,33 @@ interface RagBundle {
   };
   benchmark_summary: Record<string, unknown>;
 }
+
+export interface ChatHistoryTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export type RagStreamEvent =
+  | {
+      type: "meta";
+      query: string;
+      language: "en" | "id";
+      route: string;
+      citations: string[];
+      retrieved: RetrievedChunkDTO[];
+      detectedFighters: string[];
+      detectedDivisions: string[];
+      liveMatchup: MatchupPrediction | null;
+    }
+  | {
+      type: "delta";
+      text: string;
+    }
+  | {
+      type: "done";
+      modelUsed: string;
+      latencyMs: number;
+    };
 
 const ragBundle = ragBundleRaw as unknown as RagBundle;
 const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -95,6 +122,17 @@ const DOMAIN_SINGLETONS = new Set([
   "fighter", "fighters", "petarung", "champion",
 ]);
 
+const FOLLOWUP_PATTERNS = [
+  /^(jelaskan|explain|elaborate|detail|rinci|lanjut|lanjutkan|terus|teruskan|uraikan|maksudnya|kenapa|mengapa|why|how)\b/i,
+  /\b(lebih detail|lebih lanjut|lebih lengkap|more detail|tell me more|in detail|apa maksud|gimana maksud|bagaimana caranya)\b/i,
+];
+
+function isFollowUpQuery(query: string): boolean {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 8) return false;
+  return FOLLOWUP_PATTERNS.some((re) => re.test(query.trim()));
+}
+
 export function detectLanguage(query: string): "en" | "id" {
   const tokens = query.toLowerCase().match(/[a-z]+/g) ?? [];
   for (const t of tokens) {
@@ -122,7 +160,6 @@ interface IndexedDoc {
   collection: "docs" | "fighters";
   tf: Map<string, number>;
   len: number;
-  titleLower: string;
 }
 
 const docIndex: IndexedDoc[] = [];
@@ -150,7 +187,6 @@ function buildIndex(): void {
       collection: item.collection,
       tf,
       len: Math.max(toks.length, 1),
-      titleLower: item.chunk.title.toLowerCase(),
     });
   }
   const N = docIndex.length;
@@ -292,7 +328,7 @@ function retrieveChunks(query: string, topK = 5): {
   const k1 = 1.4;
   const b = 0.65;
 
-  const scoredDocs: Array<{ item: IndexedDoc; score: number; matchedNonYear: number; hasDomainTerm: boolean }> = [];
+  const scoredDocs: Array<{ item: IndexedDoc; score: number }> = [];
   for (const item of docIndex) {
     if (seen.has(item.chunk.id)) continue;
     if (item.collection === "fighters" && fighterUs.length === 0 && divisions.length === 0) {
@@ -314,18 +350,14 @@ function retrieveChunks(query: string, topK = 5): {
       if (freq === 0) continue;
       const idf = idfMap.get(term) ?? 1.0;
       score += idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (item.len / avgLen))));
-      if (!/^\d{4}$/.test(term)) {
-        matchedNonYear += 1;
-      }
-      if (DOMAIN_SINGLETONS.has(term)) {
-        hasDomainTerm = true;
-      }
+      if (!/^\d{4}$/.test(term)) matchedNonYear += 1;
+      if (DOMAIN_SINGLETONS.has(term)) hasDomainTerm = true;
     }
     if (item.collection === "docs" && score > 0) {
       score *= 1.15;
     }
     if (score > 0 && (matchedNonYear >= 2 || hasDomainTerm || fighterUs.length > 0 || divisions.length > 0)) {
-      scoredDocs.push({ item, score, matchedNonYear, hasDomainTerm });
+      scoredDocs.push({ item, score });
     }
   }
 
@@ -350,44 +382,43 @@ function retrieveChunks(query: string, topK = 5): {
   return { retrieved: results.slice(0, topK), fighterUs, divisions, rawTopScore };
 }
 
-export interface ChatHistoryTurn {
-  role: "user" | "assistant";
-  text: string;
+interface PreparedRag {
+  immediate: {
+    route: string;
+    answer: string;
+    modelUsed: string;
+  } | null;
+  lang: "en" | "id";
+  retrieved: RetrievedChunkDTO[];
+  citations: string[];
+  detectedFighters: string[];
+  divisions: string[];
+  liveMatchup: MatchupPrediction | null;
+  systemInstruction: string;
+  promptBlock: string;
+  fallbackText: string;
 }
 
-const FOLLOWUP_PATTERNS = [
-  /^(jelaskan|explain|elaborate|detail|rinci|lanjut|lanjutkan|terus|teruskan|uraikan|maksudnya|kenapa|mengapa|why|how)\b/i,
-  /\b(lebih detail|lebih lanjut|lebih lengkap|more detail|tell me more|in detail|apa maksud|gimana maksud|bagaimana caranya)\b/i,
-];
-
-function isFollowUpQuery(query: string): boolean {
-  const words = query.trim().split(/\s+/).filter(Boolean);
-  if (words.length > 8) return false;
-  return FOLLOWUP_PATTERNS.some((re) => re.test(query.trim()));
-}
-
-export async function runGraphRagChat(
+async function prepareRagContext(
   query: string,
   optionalMatchup?: { uA: number; uB: number },
   history: ChatHistoryTurn[] = []
-): Promise<RagChatResponse> {
-  const t0 = performance.now();
+): Promise<PreparedRag> {
   const lang = detectLanguage(query);
 
   const stHit = matchSmalltalk(query, lang);
   if (stHit) {
     return {
-      query,
-      language: lang,
-      route: `rule:${stHit.tag}`,
-      answer: stHit.reply,
-      citations: [],
+      immediate: { route: `rule:${stHit.tag}`, answer: stHit.reply, modelUsed: "rule-based" },
+      lang,
       retrieved: [],
+      citations: [],
       detectedFighters: [],
-      detectedDivisions: [],
+      divisions: [],
       liveMatchup: null,
-      modelUsed: "rule-based",
-      latencyMs: Number((performance.now() - t0).toFixed(2)),
+      systemInstruction: "",
+      promptBlock: "",
+      fallbackText: stHit.reply,
     };
   }
 
@@ -399,13 +430,16 @@ export async function runGraphRagChat(
       retrievalQuery = `${prevUsers.join(" ")} ${query}`;
     }
   }
+
   const { retrieved, fighterUs, divisions, rawTopScore } = retrieveChunks(retrievalQuery, topK);
   const detectedFighters = fighterUs.map((u) => catalog.fighters[u]?.name).filter(Boolean) as string[];
 
   let liveMatchup: MatchupPrediction | null = null;
   if (optionalMatchup && optionalMatchup.uA !== optionalMatchup.uB) {
+    const { predictMatchup } = await import("./predictEngine");
     liveMatchup = predictMatchup(optionalMatchup.uA, optionalMatchup.uB);
   } else if (fighterUs.length >= 2) {
+    const { predictMatchup } = await import("./predictEngine");
     liveMatchup = predictMatchup(fighterUs[0], fighterUs[1]);
   }
 
@@ -416,130 +450,215 @@ export async function runGraphRagChat(
       ragBundle.smalltalk.fallback.en?.[0] ??
       "I could not find that in the PUNCHLINE knowledge base.";
     return {
-      query,
-      language: lang,
-      route: "abstain:low_similarity",
-      answer: fb,
-      citations: [],
+      immediate: { route: "abstain:low_similarity", answer: fb, modelUsed: "fallback" },
+      lang,
       retrieved,
+      citations: [],
       detectedFighters,
-      detectedDivisions: divisions,
+      divisions,
       liveMatchup: null,
-      modelUsed: "fallback",
-      latencyMs: Number((performance.now() - t0).toFixed(2)),
+      systemInstruction: "",
+      promptBlock: "",
+      fallbackText: fb,
     };
   }
 
   const citations = retrieved.map((r) => r.id);
-  const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  const langLabel = lang === "id" ? "Indonesian" : "English";
+  const rules = ragBundle.config.answer_rules.map((r) => `- ${r}`).join("\n");
+  const systemInstruction = [
+    "You are the PUNCHLINE Tactical Scout academic assistant for a UFC Sport Science Graph ML project.",
+    `Reply concisely and clearly in ${langLabel}.`,
+    "Follow these strict grounding rules:",
+    rules,
+    "- Cite supporting chunk IDs in square brackets, e.g. [doc_016] or [fighter_...].",
+    "- Never invent statistics not present in the retrieved context.",
+    "- Write clean plain text without raw markdown backticks or double asterisks.",
+  ].join("\n");
 
-  if (apiKey) {
-    try {
-      const langLabel = lang === "id" ? "Indonesian" : "English";
-      const rules = ragBundle.config.answer_rules.map((r) => `- ${r}`).join("\n");
-      const systemInstruction = [
-        "You are the PUNCHLINE Tactical Scout academic assistant for a UFC Sport Science Graph ML project.",
-        `Reply concisely and clearly in ${langLabel}.`,
-        "Follow these strict grounding rules:",
-        rules,
-        "- Cite supporting chunk IDs in square brackets, e.g. [doc_016] or [fighter_...].",
-        "- Never invent statistics not present in the retrieved context.",
-        "- Write clean plain text without raw markdown backticks or double asterisks.",
-      ].join("\n");
-
-      const ctxLines = retrieved.map(
-        (r) => `[${r.id}] (${r.collection}/${r.category}) ${r.title}: ${r.text}`
-      );
-      if (liveMatchup) {
-        const ms = liveMatchup.models.metaStacker;
-        const ge = liveMatchup.models.graphEnsemble;
-        ctxLines.push(
-          `[live_matchup_inference] ${liveMatchup.fighterA.name} vs ${liveMatchup.fighterB.name} (${liveMatchup.division}, 5-Rnd Main Event): ` +
-            `Hybrid Meta-Stacker predicts ${ms.call} (KO ${(ms.ko * 100).toFixed(1)}%, SUB ${(ms.sub * 100).toFixed(1)}%, DEC ${(ms.dec * 100).toFixed(1)}%); ` +
-            `Graph Ensemble predicts ${ge.call} (KO ${(ge.ko * 100).toFixed(1)}%, SUB ${(ge.sub * 100).toFixed(1)}%, DEC ${(ge.dec * 100).toFixed(1)}%); ` +
-            `Symmetry error ${liveMatchup.symmetryError.toExponential(2)}.`
-        );
-      }
-
-      const recentHistory = history
-        .slice(-6)
-        .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text}`)
-        .join("\n");
-      const promptBlock = [
-        `Retrieved PUNCHLINE Context:\n${ctxLines.join("\n\n")}`,
-        recentHistory ? `Recent Conversation:\n${recentHistory}` : "",
-        `Current User Question: ${query}`,
-      ]
-        .filter(Boolean)
-        .join("\n\n");
-
-      const ai = new GoogleGenAI({ apiKey });
-      const candidateModels = Array.from(
-        new Set([DEFAULT_GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.5-flash"])
-      );
-      for (const modelName of candidateModels) {
-        try {
-          const res = await ai.models.generateContent({
-            model: modelName,
-            contents: promptBlock,
-            config: {
-              systemInstruction,
-              temperature: 0.15,
-              maxOutputTokens: 640,
-            },
-          });
-          const text = res.text?.trim();
-          if (text) {
-            return {
-              query,
-              language: lang,
-              route: "rag:grounded",
-              answer: text,
-              citations,
-              retrieved,
-              detectedFighters,
-              detectedDivisions: divisions,
-              liveMatchup,
-              modelUsed: modelName,
-              latencyMs: Number((performance.now() - t0).toFixed(2)),
-            };
-          }
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          console.warn(`[PUNCHLINE RAG] Gemini model ${modelName} failed: ${msg}`);
-        }
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[PUNCHLINE RAG] Gemini client error: ${msg}`);
-    }
-  }
-
-  const lines: string[] = [];
+  const ctxLines = retrieved.map(
+    (r) => `[${r.id}] (${r.collection}/${r.category}) ${r.title}: ${r.text}`
+  );
   if (liveMatchup) {
     const ms = liveMatchup.models.metaStacker;
     const ge = liveMatchup.models.graphEnsemble;
-    lines.push(
+    ctxLines.push(
+      `[live_matchup_inference] ${liveMatchup.fighterA.name} vs ${liveMatchup.fighterB.name} (${liveMatchup.division}, 5-Rnd Main Event): ` +
+        `Hybrid Meta-Stacker predicts ${ms.call} (KO ${(ms.ko * 100).toFixed(1)}%, SUB ${(ms.sub * 100).toFixed(1)}%, DEC ${(ms.dec * 100).toFixed(1)}%); ` +
+        `Graph Ensemble predicts ${ge.call} (KO ${(ge.ko * 100).toFixed(1)}%, SUB ${(ge.sub * 100).toFixed(1)}%, DEC ${(ge.dec * 100).toFixed(1)}%); ` +
+        `Symmetry error ${liveMatchup.symmetryError.toExponential(2)}.`
+    );
+  }
+
+  const recentHistory = history
+    .slice(-6)
+    .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text}`)
+    .join("\n");
+  const promptBlock = [
+    `Retrieved PUNCHLINE Context:\n${ctxLines.join("\n\n")}`,
+    recentHistory ? `Recent Conversation:\n${recentHistory}` : "",
+    `Current User Question: ${query}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const fallbackLines: string[] = [];
+  if (liveMatchup) {
+    const ms = liveMatchup.models.metaStacker;
+    const ge = liveMatchup.models.graphEnsemble;
+    fallbackLines.push(
       lang === "id"
         ? `Prediksi langsung ${liveMatchup.fighterA.name} vs ${liveMatchup.fighterB.name} (${liveMatchup.division}): Hybrid Meta-Stacker memprediksi ${ms.call} (KO ${(ms.ko * 100).toFixed(1)}%, SUB ${(ms.sub * 100).toFixed(1)}%, DEC ${(ms.dec * 100).toFixed(1)}%), Graph Ensemble memprediksi ${ge.call} (KO ${(ge.ko * 100).toFixed(1)}%, SUB ${(ge.sub * 100).toFixed(1)}%, DEC ${(ge.dec * 100).toFixed(1)}%), symmetry error ${liveMatchup.symmetryError.toExponential(2)}.`
         : `Live forecast for ${liveMatchup.fighterA.name} vs ${liveMatchup.fighterB.name} (${liveMatchup.division}): Hybrid Meta-Stacker calls ${ms.call} (KO ${(ms.ko * 100).toFixed(1)}%, SUB ${(ms.sub * 100).toFixed(1)}%, DEC ${(ms.dec * 100).toFixed(1)}%), Graph Ensemble calls ${ge.call} (KO ${(ge.ko * 100).toFixed(1)}%, SUB ${(ge.sub * 100).toFixed(1)}%, DEC ${(ge.dec * 100).toFixed(1)}%), symmetry error ${liveMatchup.symmetryError.toExponential(2)}.`
     );
   }
   for (const r of retrieved.slice(0, 3)) {
-    lines.push(`[${r.id}] ${r.title}: ${r.text}`);
+    fallbackLines.push(`[${r.id}] ${r.title}: ${r.text}`);
+  }
+
+  return {
+    immediate: null,
+    lang,
+    retrieved,
+    citations,
+    detectedFighters,
+    divisions,
+    liveMatchup,
+    systemInstruction,
+    promptBlock,
+    fallbackText: fallbackLines.join("\n\n"),
+  };
+}
+
+export async function* streamGraphRagChat(
+  query: string,
+  optionalMatchup?: { uA: number; uB: number },
+  history: ChatHistoryTurn[] = []
+): AsyncGenerator<RagStreamEvent> {
+  const t0 = performance.now();
+  const prep = await prepareRagContext(query, optionalMatchup, history);
+
+  if (prep.immediate) {
+    yield {
+      type: "meta",
+      query,
+      language: prep.lang,
+      route: prep.immediate.route,
+      citations: [],
+      retrieved: prep.retrieved,
+      detectedFighters: prep.detectedFighters,
+      detectedDivisions: prep.divisions,
+      liveMatchup: null,
+    };
+    yield { type: "delta", text: prep.immediate.answer };
+    yield {
+      type: "done",
+      modelUsed: prep.immediate.modelUsed,
+      latencyMs: Number((performance.now() - t0).toFixed(2)),
+    };
+    return;
+  }
+
+  yield {
+    type: "meta",
+    query,
+    language: prep.lang,
+    route: "rag:grounded",
+    citations: prep.citations,
+    retrieved: prep.retrieved,
+    detectedFighters: prep.detectedFighters,
+    detectedDivisions: prep.divisions,
+    liveMatchup: prep.liveMatchup,
+  };
+
+  const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (apiKey) {
+    const ai = new GoogleGenAI({ apiKey });
+    const candidateModels = Array.from(
+      new Set([DEFAULT_GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.5-flash"])
+    );
+    for (const modelName of candidateModels) {
+      let emittedAny = false;
+      try {
+        const stream = await ai.models.generateContentStream({
+          model: modelName,
+          contents: prep.promptBlock,
+          config: {
+            systemInstruction: prep.systemInstruction,
+            temperature: 0.15,
+            maxOutputTokens: 640,
+          },
+        });
+        for await (const chunk of stream) {
+          const piece = chunk.text ?? "";
+          if (piece) {
+            emittedAny = true;
+            yield { type: "delta", text: piece };
+          }
+        }
+        if (emittedAny) {
+          yield {
+            type: "done",
+            modelUsed: modelName,
+            latencyMs: Number((performance.now() - t0).toFixed(2)),
+          };
+          return;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[PUNCHLINE RAG] Gemini stream ${modelName} failed: ${msg}`);
+        if (emittedAny) {
+          yield {
+            type: "done",
+            modelUsed: modelName,
+            latencyMs: Number((performance.now() - t0).toFixed(2)),
+          };
+          return;
+        }
+      }
+    }
+  }
+
+  yield { type: "delta", text: prep.fallbackText };
+  yield {
+    type: "done",
+    modelUsed: "grounded-retrieval",
+    latencyMs: Number((performance.now() - t0).toFixed(2)),
+  };
+}
+
+export async function runGraphRagChat(
+  query: string,
+  optionalMatchup?: { uA: number; uB: number },
+  history: ChatHistoryTurn[] = []
+): Promise<RagChatResponse> {
+  let metaEvent: Extract<RagStreamEvent, { type: "meta" }> | null = null;
+  let answer = "";
+  let modelUsed = "grounded-retrieval";
+  let latencyMs = 0;
+
+  for await (const ev of streamGraphRagChat(query, optionalMatchup, history)) {
+    if (ev.type === "meta") {
+      metaEvent = ev;
+    } else if (ev.type === "delta") {
+      answer += ev.text;
+    } else if (ev.type === "done") {
+      modelUsed = ev.modelUsed;
+      latencyMs = ev.latencyMs;
+    }
   }
 
   return {
     query,
-    language: lang,
-    route: "rag:grounded",
-    answer: lines.join("\n\n"),
-    citations,
-    retrieved,
-    detectedFighters,
-    detectedDivisions: divisions,
-    liveMatchup,
-    modelUsed: "grounded-retrieval",
-    latencyMs: Number((performance.now() - t0).toFixed(2)),
+    language: metaEvent?.language ?? "en",
+    route: metaEvent?.route ?? "rag:grounded",
+    answer: answer.trim(),
+    citations: metaEvent?.citations ?? [],
+    retrieved: metaEvent?.retrieved ?? [],
+    detectedFighters: metaEvent?.detectedFighters ?? [],
+    detectedDivisions: metaEvent?.detectedDivisions ?? [],
+    liveMatchup: metaEvent?.liveMatchup ?? null,
+    modelUsed,
+    latencyMs,
   };
 }

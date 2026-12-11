@@ -1074,6 +1074,23 @@ def main() -> None:
     }
     (WEB_DATA_DIR / "fighters_catalog.json").write_text(json.dumps(fighters_payload, separators=(",", ":"), allow_nan=False), encoding="utf-8")
 
+    pub_data_dir = ROOT / "web" / "public" / "data"
+    pub_data_dir.mkdir(parents=True, exist_ok=True)
+    roster_rows = [
+        [
+            f["u"], f["id"], f["name"], f["div_id"], f["stance_id"], f["style_id"],
+            f["n_fights"], f["win_rate"], f["pr_dom"], f["pr_vuln"],
+        ]
+        for f in sorted(fighters_list, key=lambda x: x["pr_dom"], reverse=True)
+    ]
+    roster_min_payload = {
+        "divisions": state.divs,
+        "stances": STANCES,
+        "styles": style_names,
+        "rows": roster_rows,
+    }
+    (pub_data_dir / "roster_min.json").write_text(json.dumps(roster_min_payload, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+
     inf_payload = {
         "e_mu": [float(v) for v in state.e_mu],
         "e_sd": [float(v) for v in state.e_sd],

@@ -1,4 +1,4 @@
-import { getCatalog, getFighterByU } from "./predictEngine";
+import { getCatalog, getFighterByU } from "./catalog";
 import type { FighterRecord } from "./types";
 
 export interface EgoNeighborDTO {

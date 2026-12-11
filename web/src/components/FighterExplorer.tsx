@@ -1,8 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { FighterDetailResponse } from "@/lib/fighterDetail";
+import {
+  getCachedFighterDetail,
+  getCachedRoster,
+  loadFullRoster,
+  setCachedFighterDetail,
+} from "@/lib/rosterClient";
 import { EgoNetworkSvg } from "./EgoNetworkSvg";
 import { StyleClashMatrix, type StyleClashRow } from "./StyleClashMatrix";
 import { AblationChart, type AblationRow } from "./AblationChart";
@@ -54,14 +61,20 @@ export interface AnalyticsProps {
 const PAGE_SIZE = 18;
 
 export function FighterExplorer({
-  roster,
+  initialRoster,
+  totalCount,
   initialDetail,
   analytics,
 }: {
-  roster: RosterItem[];
+  initialRoster: RosterItem[];
+  totalCount: number;
   initialDetail: FighterDetailResponse;
   analytics: AnalyticsProps;
 }) {
+  const searchParams = useSearchParams();
+  const [roster, setRoster] = useState<RosterItem[]>(
+    () => getCachedRoster() ?? initialRoster
+  );
   const [tab, setTab] = useState<"roster" | "lab">("roster");
   const [search, setSearch] = useState("");
   const [divFilter, setDivFilter] = useState("ALL");
@@ -70,6 +83,48 @@ export function FighterExplorer({
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<FighterDetailResponse>(initialDetail);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const appliedParamRef = useRef(false);
+
+  useEffect(() => {
+    setCachedFighterDetail(initialDetail.fighter.u, initialDetail);
+    let mounted = true;
+    void loadFullRoster().then((all) => {
+      if (mounted && all.length > 0) setRoster(all);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [initialDetail]);
+
+  async function selectFighter(u: number) {
+    const cached = getCachedFighterDetail(u);
+    if (cached) {
+      setDetail(cached);
+      return;
+    }
+    setLoadingDetail(true);
+    try {
+      const res = await fetch(`/api/fighter?u=${u}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as FighterDetailResponse;
+      setCachedFighterDetail(u, data);
+      setDetail(data);
+    } finally {
+      setLoadingDetail(false);
+    }
+  }
+
+  useEffect(() => {
+    if (appliedParamRef.current) return;
+    const uStr = searchParams.get("u");
+    if (uStr === null) return;
+    const parsed = Number(uStr);
+    if (!Number.isInteger(parsed) || parsed < 0) return;
+    appliedParamRef.current = true;
+    if (parsed !== initialDetail.fighter.u) {
+      void selectFighter(parsed);
+    }
+  }, [searchParams, initialDetail.fighter.u]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -87,20 +142,12 @@ export function FighterExplorer({
   const safePage = Math.min(page, pageCount - 1);
   const visibleRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
-  async function selectFighter(u: number) {
-    setLoadingDetail(true);
-    try {
-      const res = await fetch(`/api/fighter?u=${u}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as FighterDetailResponse;
-      setDetail(data);
-    } finally {
-      setLoadingDetail(false);
-    }
-  }
-
   const f = detail.fighter;
   const topOpponent = detail.neighbors[0]?.opponentU ?? (f.u === 0 ? 1 : 0);
+  const displayedCount =
+    !search && divFilter === "ALL" && styleFilter === "ALL" && roster.length < totalCount
+      ? totalCount
+      : filtered.length;
 
   return (
     <div className="stack-lg">
@@ -136,7 +183,7 @@ export function FighterExplorer({
                 id="roster-search"
                 type="text"
                 className="field-input"
-                placeholder="Type a fighter name..."
+                placeholder="Type a fighter name…"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -214,7 +261,7 @@ export function FighterExplorer({
             <div className="sheet stack-md">
               <div className="row-between">
                 <h2 className="sub-title">UFC Fighter Nodes</h2>
-                <span className="muted-text num">{filtered.length} matching fighters</span>
+                <span className="muted-text num">{displayedCount.toLocaleString("en-US")} matching fighters</span>
               </div>
 
               <div className="data-table-wrap">
@@ -340,6 +387,7 @@ export function FighterExplorer({
               <div className="rule-top row-between">
                 <Link
                   href={`/scout?a=${f.u}&b=${topOpponent}`}
+                  prefetch={true}
                   className="btn btn-primary btn-compact"
                 >
                   Open in Tactical Scout
@@ -348,6 +396,7 @@ export function FighterExplorer({
                   href={`/assistant?q=${encodeURIComponent(
                     `Explain ${f.name}'s fighting style, UFC record, and Dominance PageRank.`
                   )}`}
+                  prefetch={true}
                   className="btn btn-secondary btn-compact"
                 >
                   Ask RAG Assistant

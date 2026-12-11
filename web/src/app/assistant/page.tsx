@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { RagAssistantClient } from "@/components/RagAssistantClient";
 
 export const metadata = {
@@ -6,15 +7,7 @@ export const metadata = {
     "Bilingual Indonesian and English Graph-RAG assistant grounded in verified PUNCHLINE evaluation tables and 2,615 fighter profiles.",
 };
 
-export default async function AssistantPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; a?: string; b?: string }>;
-}) {
-  const params = await searchParams;
-  const initialA = params.a !== undefined && Number.isInteger(Number(params.a)) ? Number(params.a) : undefined;
-  const initialB = params.b !== undefined && Number.isInteger(Number(params.b)) ? Number(params.b) : undefined;
-
+export default function AssistantPage() {
   return (
     <>
       <section className="page-head">
@@ -28,11 +21,9 @@ export default async function AssistantPage({
 
       <section className="page-section">
         <div className="container">
-          <RagAssistantClient
-            initialQuery={params.q}
-            initialA={initialA}
-            initialB={initialB}
-          />
+          <Suspense fallback={null}>
+            <RagAssistantClient />
+          </Suspense>
         </div>
       </section>
     </>

@@ -1,14 +1,15 @@
-import fightersCatalogRaw from "@/data/fighters_catalog.json";
 import modelBundleRaw from "@/data/model_inference_bundle.json";
 import analyticsBundleRaw from "@/data/analytics_bundle.json";
+import { getCatalog, getFighterById, getFighterByU } from "./catalog";
 import type {
-  FightersCatalog,
   FighterRecord,
   FinishClass,
   MatchupPrediction,
   ProbTriple,
   StyleClashLookup,
 } from "./types";
+
+export { getCatalog, getFighterById, getFighterByU };
 
 const CLASSES: FinishClass[] = ["KO/TKO", "SUB", "DEC"];
 
@@ -89,28 +90,9 @@ interface StyleClashCsvRow {
   q_BH: number;
 }
 
-const catalog = fightersCatalogRaw as unknown as FightersCatalog;
+const catalog = getCatalog();
 const bundle = modelBundleRaw as unknown as ModelBundle;
 const styleClashRows = (analyticsBundleRaw as { style_clash: StyleClashCsvRow[] }).style_clash;
-
-const fighterByU = new Map<number, FighterRecord>();
-const fighterById = new Map<string, FighterRecord>();
-for (const f of catalog.fighters) {
-  fighterByU.set(f.u, f);
-  fighterById.set(f.id, f);
-}
-
-export function getCatalog(): FightersCatalog {
-  return catalog;
-}
-
-export function getFighterByU(u: number): FighterRecord | undefined {
-  return fighterByU.get(u);
-}
-
-export function getFighterById(id: string): FighterRecord | undefined {
-  return fighterById.get(id);
-}
 
 function softmax3(logits: [number, number, number]): [number, number, number] {
   const m = Math.max(logits[0], logits[1], logits[2]);
@@ -363,8 +345,8 @@ export function predictMatchup(
   }
 ): MatchupPrediction {
   const t0 = performance.now();
-  const fA = fighterByU.get(uA);
-  const fB = fighterByU.get(uB);
+  const fA = getFighterByU(uA);
+  const fB = getFighterByU(uB);
   if (!fA || !fB) {
     throw new Error(`Invalid fighter index pair: (${uA}, ${uB})`);
   }

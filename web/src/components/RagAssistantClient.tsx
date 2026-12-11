@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { RagChatResponse, RetrievedChunkDTO } from "@/lib/types";
+import { useSearchParams } from "next/navigation";
+import type { MatchupPrediction, RetrievedChunkDTO } from "@/lib/types";
 import { ProbBar } from "./ProbBar";
+
+interface ChatMessageMeta {
+  language: "en" | "id";
+  route: string;
+  citations: string[];
+  retrieved: RetrievedChunkDTO[];
+  liveMatchup: MatchupPrediction | null;
+  modelUsed: string;
+  latencyMs: number | null;
+}
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
-  meta?: RagChatResponse;
+  streaming?: boolean;
+  meta?: ChatMessageMeta;
 }
 
 const STARTER_PROMPTS = [
@@ -26,15 +38,8 @@ function routeBadge(route: string): { label: string; cls: string } {
   return { label: "Abstained (out of domain)", cls: "badge badge-neutral" };
 }
 
-export function RagAssistantClient({
-  initialQuery,
-  initialA,
-  initialB,
-}: {
-  initialQuery?: string;
-  initialA?: number;
-  initialB?: number;
-}) {
+export function RagAssistantClient() {
+  const searchParams = useSearchParams();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -47,76 +52,178 @@ export function RagAssistantClient({
   const [activeEvidence, setActiveEvidence] = useState<RetrievedChunkDTO[]>([]);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
   const didAutoRun = useRef(false);
+  const logRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages]);
 
   async function submitQuery(text: string, matchup?: { uA: number; uB: number }) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
     const historyPayload = messages
-      .filter((m) => m.id !== "welcome")
+      .filter((m) => m.id !== "welcome" && m.text.trim().length > 0)
       .slice(-6)
       .map((m) => ({ role: m.role, text: m.text }));
 
+    const now = Date.now();
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${now}`,
       role: "user",
       text: trimmed,
     };
-    setMessages((prev) => [...prev, userMsg]);
+    const botId = `a-${now}`;
+    const placeholderBot: ChatMessage = {
+      id: botId,
+      role: "assistant",
+      text: "",
+      streaming: true,
+    };
+
+    setMessages((prev) => [...prev, userMsg, placeholderBot]);
     setInput("");
     setLoading(true);
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify({
           query: trimmed,
+          stream: true,
           history: historyPayload,
           ...(matchup ? { uA: matchup.uA, uB: matchup.uB } : {}),
         }),
       });
-      const data = (await res.json()) as RagChatResponse;
-      if (!res.ok) {
-        setMessages((prev) => [
-          ...prev,
-          { id: `e-${Date.now()}`, role: "assistant", text: "Unable to process query right now." },
-        ]);
+
+      if (!res.ok || !res.body) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId
+              ? { ...m, text: "Unable to process query right now.", streaming: false }
+              : m
+          )
+        );
         return;
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          text: data.answer,
-          meta: data,
-        },
-      ]);
-      if (data.retrieved.length > 0) {
-        setActiveEvidence(data.retrieved);
-        setSelectedChunkId(data.retrieved[0].id);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          const line = frame.trim();
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const ev = JSON.parse(jsonStr) as
+              | {
+                  type: "meta";
+                  language: "en" | "id";
+                  route: string;
+                  citations: string[];
+                  retrieved: RetrievedChunkDTO[];
+                  liveMatchup: MatchupPrediction | null;
+                }
+              | { type: "delta"; text: string }
+              | { type: "done"; modelUsed: string; latencyMs: number };
+
+            if (ev.type === "meta") {
+              if (ev.retrieved.length > 0) {
+                setActiveEvidence(ev.retrieved);
+                setSelectedChunkId(ev.retrieved[0].id);
+              }
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === botId
+                    ? {
+                        ...m,
+                        meta: {
+                          language: ev.language,
+                          route: ev.route,
+                          citations: ev.citations,
+                          retrieved: ev.retrieved,
+                          liveMatchup: ev.liveMatchup,
+                          modelUsed: "streaming",
+                          latencyMs: null,
+                        },
+                      }
+                    : m
+                )
+              );
+            } else if (ev.type === "delta") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === botId ? { ...m, text: m.text + ev.text } : m
+                )
+              );
+            } else if (ev.type === "done") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === botId
+                    ? {
+                        ...m,
+                        streaming: false,
+                        meta: m.meta
+                          ? {
+                              ...m.meta,
+                              modelUsed: ev.modelUsed,
+                              latencyMs: ev.latencyMs,
+                            }
+                          : undefined,
+                      }
+                    : m
+                )
+              );
+            }
+          } catch {
+            // Skip malformed SSE chunk
+          }
+        }
       }
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        { id: `e-${Date.now()}`, role: "assistant", text: "Network error reaching /api/chat." },
-      ]);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId
+            ? { ...m, text: "Network error reaching /api/chat.", streaming: false }
+            : m
+        )
+      );
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (didAutoRun.current || !initialQuery) return;
+    if (didAutoRun.current) return;
+    const initialQuery = searchParams.get("q");
+    if (!initialQuery) return;
     didAutoRun.current = true;
+    const aStr = searchParams.get("a");
+    const bStr = searchParams.get("b");
+    const initialA = aStr !== null && Number.isInteger(Number(aStr)) ? Number(aStr) : undefined;
+    const initialB = bStr !== null && Number.isInteger(Number(bStr)) ? Number(bStr) : undefined;
     const matchup =
       initialA !== undefined && initialB !== undefined && initialA !== initialB
         ? { uA: initialA, uB: initialB }
         : undefined;
     void submitQuery(initialQuery, matchup);
-  }, [initialQuery, initialA, initialB]);
+  }, [searchParams]);
 
   return (
     <div className="stack-lg">
@@ -141,7 +248,7 @@ export function RagAssistantClient({
             <span className="muted-text">2,677 indexed chunks (62 docs, 2,615 fighters)</span>
           </div>
 
-          <div className="chat-log" aria-live="polite">
+          <div className="chat-log" ref={logRef} aria-live="polite">
             {messages.map((msg) => {
               if (msg.role === "user") {
                 return (
@@ -162,7 +269,9 @@ export function RagAssistantClient({
                         </span>
                       </div>
                       <span className="muted-text num" style={{ fontSize: "var(--text-xs)" }}>
-                        {msg.meta.modelUsed} ({msg.meta.latencyMs.toFixed(1)} ms)
+                        {msg.meta.latencyMs !== null
+                          ? `${msg.meta.modelUsed} (${msg.meta.latencyMs.toFixed(1)} ms)`
+                          : "streaming…"}
                       </span>
                     </div>
                   ) : null}
@@ -181,7 +290,9 @@ export function RagAssistantClient({
                     </div>
                   ) : null}
 
-                  <div className="msg-body">{msg.text}</div>
+                  <div className="msg-body">
+                    {msg.text || (msg.streaming ? "Retrieving grounded evidence…" : "")}
+                  </div>
 
                   {msg.meta && msg.meta.retrieved.length > 0 ? (
                     <div className="cite-row">
@@ -204,7 +315,6 @@ export function RagAssistantClient({
                 </div>
               );
             })}
-            {loading ? <div className="muted-text">Retrieving grounded evidence…</div> : null}
           </div>
 
           <form
@@ -221,7 +331,7 @@ export function RagAssistantClient({
               id="rag-query-input"
               type="text"
               className="field-input"
-              placeholder="Ask in English or Bahasa Indonesia..."
+              placeholder="Ask in English or Bahasa Indonesia…"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}

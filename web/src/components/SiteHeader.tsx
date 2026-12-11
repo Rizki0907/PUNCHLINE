@@ -28,6 +28,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 className="nav-link"
                 aria-current={active ? "page" : undefined}
               >
