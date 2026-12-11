@@ -1,0 +1,22 @@
+{
+  "selected_embedding_model": "intfloat/multilingual-e5-large",
+  "embedding_dim": 1024,
+  "calibrated_abstention_threshold": 0.7792,
+  "quantized_bundle": {
+    "output_dir": "/kaggle/working/artifacts/rag_index",
+    "embeddings_int8_kb": 2148.7,
+    "chunks_enriched_kb": 1948.9,
+    "total_kb": 4097.6,
+    "embedding_dim": 1024
+  },
+  "int8_max_cosine_error": 0.001688,
+  "int8_hybrid_hit_at_5": 1.0,
+  "int8_hybrid_mrr_at_5": 0.9479,
+  "onnx_model_file": "minilm_l6_v2_meanpool.onnx",
+  "onnx_size_mb": 86.21,
+  "onnx_max_abs_diff": 1e-07,
+  "onnx_max_cos_diff": 1e-07,
+  "pytorch_cpu_ms_per_3q": 16.45,
+  "onnx_cpu_ms_per_3q": 9.83,
+  "onnx_cpu_speedup": 1.67
+}
