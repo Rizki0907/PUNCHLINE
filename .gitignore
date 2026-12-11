@@ -16,3 +16,8 @@ ufcstats_samples.zip
 AGENTS.md
 blueprint_proyek_octagraph.md
 Punchline_overview.md
+web/node_modules/
+web/.next/
+web/out/
+web/.vercel/
+web/.env*

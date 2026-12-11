@@ -56,27 +56,41 @@ All models are benchmarked strictly apple-to-apple on the identical leak-free `6
 
 | Path | Contents |
 | :-- | :-- |
-| `notebooks/` | **`PunchLine_final.ipynb`** (executed unified final pipeline), `01_scraper_run.ipynb`, `00_colab_ufcstats_html_inspector.ipynb` |
+| `notebooks/` | **`PunchLine_final.ipynb`** (executed unified final pipeline), **`02_rag_evaluation_and_export.ipynb`** (Phase 4A Graph-RAG evaluation & int8 export), `01_scraper_run.ipynb`, `00_colab_ufcstats_html_inspector.ipynb` |
 | `notebooks/experiments/` | All 4 individual team exploration tracks (`exp_rizki_graphsage.ipynb`, `exp_rizki_graphsage_v2.ipynb`, `exp_hesa_hgt.ipynb`, `exp_alfin_rgcn.ipynb`, `exp_nazril_baseline_ensemble.ipynb`) |
-| `src/` | `scraper.py` (modular resumable UFCStats scraper) |
+| `src/` | `scraper.py` (resumable UFCStats scraper), `rag_engine.py` (Phase 4A bilingual Graph-RAG engine), `export_web_artifacts.py` (parity-verified web bundle exporter) |
 | `data/raw/` | 5 scraped UFCStats CSV tables |
 | `data/processed/` | 6 final processed tables (`fights_clean`, `fighter_features_latest`, `graph_nodes`, `graph_edges`, `fighter_embeddings_latest`, `test_predictions`) |
-| `outputs/figures/` | 27 high-DPI (300 DPI) static PNG visualizations (EDA, PSI drift, SHAP, calibration, diversity, ablations `A0-A16`, style clash, HGT attention, UMAP, 4 KG plots, robustness) |
+| `outputs/figures/` | 28 high-DPI (300 DPI) static PNG visualizations (EDA, PSI drift, SHAP, calibration, diversity, ablations `A0-A16`, style clash, HGT attention, UMAP, 4 KG plots, robustness, RAG embedding benchmark) |
 | `outputs/interactive/` | 8 interactive Plotly HTML dashboards (EDA, style radar, graph growth, model benchmark, style clash, UMAP embeddings, yearly/subgroups, Tactical Scout matchups) |
-| `outputs/tables/` | 34 tidy CSV audit, benchmark, calibration, diversity, SHAP, Static vs Walk-Forward, ablation, attention, network, subgroup, robustness, and Tactical Scout tables |
-| `outputs/experiments/` | Isolated artifacts from per-member exploration tracks (`rizki/`, `alfin/`, etc.) |
-| `artifacts/` | Final checkpoints & calibration/stacker metadata (`models/`), run logs (`logs/`), and Grounded Graph-RAG KB (`rag_knowledge_base/`: `68` docs + `2,615` fighter cards) |
-| `web/` | Planned interactive dashboard & Graph-RAG Tactical Scout (Phase 4) |
+| `outputs/tables/` | 37 tidy CSV audit, benchmark, calibration, diversity, SHAP, Static vs Walk-Forward, ablation, attention, network, subgroup, robustness, Tactical Scout, and Graph-RAG benchmark tables |
+| `outputs/experiments/` | Isolated artifacts from per-member exploration tracks (`rizki/`, `alfin/`, `hesa/`, etc.) |
+| `artifacts/` | Final checkpoints & calibration/stacker metadata (`models/`), run logs (`logs/`), Grounded Graph-RAG KB (`rag_knowledge_base/`), and quantized `int8` RAG index (`rag_index/`) |
+| `web/` | Next.js 15 interactive web dashboard, live symmetric Tactical Scout (`/api/predict`), 2,615-fighter Ego-Network Explorer (`/api/fighter`), and bilingual Graph-RAG Assistant (`/api/chat`) ready for Vercel |
 
 ## Setup
 
+### Python ML & RAG Pipeline
 ```bash
 pip install -r requirements.txt
 ```
 
+### Phase 4B Web Application (`web/`, 100% Vercel-Ready)
+```bash
+cd web
+npm install
+cp .env.example .env.local
+# Optional: set GEMINI_API_KEY in .env.local for live Gemini 3.5 Flash-Lite synthesis
+# Without GEMINI_API_KEY, /api/chat runs automatically in grounded retrieval mode.
+npm run dev
+```
+
+To deploy on Vercel, import this GitHub repository, set **Root Directory** to `web`, and optionally configure `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite` under Project Environment Variables.
+
 ## Timeline
 
 - Proposal & Revision: 2-5 Dec 2026 (Done)
-- Progress Report & Team Model Exploration: 8-10 Dec 2026 (Done)
-- Unified Final Pipeline Execution & Archival: 10 Dec 2026 (Done)
+- Progress Report & Team Model Exploration: 8-11 Dec 2026 (Done)
+- Unified Final Pipeline & Phase 4A Graph-RAG Export: 10-11 Dec 2026 (Done)
+- Phase 4B Interactive Web Dashboard & Tactical Scout (`web/`): 11 Dec 2026 (Done)
 - Final Seminar, Report & AI Declaration: 16-17 Dec 2026 (Upcoming)
