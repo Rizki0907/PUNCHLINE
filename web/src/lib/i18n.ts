@@ -290,7 +290,7 @@ export const DICT: Record<Lang, Dictionary> = {
       ontologyHint: "Click any relation group to inspect edge share and HGT attention lift.",
       benchTitle: "Walk-forward benchmark summary",
       benchIntro:
-        "Expanding 10-year rolling origin across 2023 to 2026 (n = 2,038 test bouts, 5 seeds per model). Calibration is fitted strictly on prior-year validation folds.",
+        "Sliding 10-year walk-forward window across 2023 to 2026 (n = 2,038 test bouts, 5 seeds per model). Calibration is fitted strictly on prior-year validation folds.",
       benchCta: "Open full Model Lab",
       teamTitle: "Consolidated research tracks",
       teamIntro:
@@ -445,7 +445,7 @@ export const DICT: Record<Lang, Dictionary> = {
         "Validation-fitted temperature scaling drops Hybrid Meta-Stacker ECE from 0.0177 to 0.0057.",
       divTitle: "Model diversity and disagreement matrix",
       divIntro:
-        "GNN architectures disagree with XGBoost on 17.3% to 18.0% of test bouts (error correlation ~0.72), supplying complementary probability signal for meta-stacking.",
+        "GNN architectures disagree with XGBoost on 17.3% to 18.0% of test bouts (error correlation 0.72 to 0.74), supplying complementary probability signal for meta-stacking.",
       ablationTitle: "Systematic ablations (A0 to A16)",
       ablationIntro:
         "Removing graph edges (A1), reverse defeat edges (A5), asymmetric heads (A8), or Jumping Knowledge (A16) degrades test Macro-F1 by 0.011 to 0.014.",
@@ -466,7 +466,7 @@ export const DICT: Record<Lang, Dictionary> = {
         "Leave-one-edge-out probability shifts showing which historical fights most alter a target bout forecast.",
       ragTitle: "Phase 4A Graph-RAG retrieval benchmark",
       ragIntro:
-        "Evaluated across 24 bilingual queries (12 EN, 12 ID) over 2,677 chunks. Multilingual-e5-large reaches 1.000 Hit@5 in both languages and compresses to 4.00 MB int8 with zero drop.",
+        "Evaluated across 24 bilingual queries (12 EN, 12 ID) over 2,683 indexed chunks (68 docs, 2,615 fighters). Multilingual-e5-large reaches 1.000 Hit@5 in both languages and compresses to 4.00 MB int8 with zero drop.",
       guardrailTitle: "13/13 Guardrail and grounded Q&A audit",
     },
     assistant: {
@@ -476,7 +476,7 @@ export const DICT: Record<Lang, Dictionary> = {
       welcome:
         "Ask in English or Bahasa Indonesia about PUNCHLINE walk-forward metrics, A0 to A16 ablations, style-clash lift, any of the 2,615 UFC fighters, or any head-to-head matchup. Every factual answer cites verified knowledge-base chunks.",
       consoleTitle: "Bilingual Graph-RAG console",
-      chunksLabel: "2,677 indexed chunks (62 docs, 2,615 fighters)",
+      chunksLabel: "2,683 indexed chunks (68 docs, 2,615 fighters)",
       pinTitle: "Optional live matchup context pin",
       pinNone: "No pinned matchup",
       pinClear: "Unpin matchup",
@@ -726,7 +726,7 @@ export const DICT: Record<Lang, Dictionary> = {
         "Temperature scaling berbasis data validasi menurunkan ECE Hybrid Meta-Stacker dari 0.0177 menjadi 0.0057.",
       divTitle: "Matriks diversitas dan ketidaksepakatan model",
       divIntro:
-        "Model GNN berbeda prediksi dengan XGBoost pada 17.3% hingga 18.0% laga uji (korelasi error ~0.72), memberikan sinyal pelengkap yang kuat bagi meta-stacker.",
+        "Model GNN berbeda prediksi dengan XGBoost pada 17.3% hingga 18.0% laga uji (korelasi error 0.72 hingga 0.74), memberikan sinyal pelengkap yang kuat bagi meta-stacker.",
       ablationTitle: "Studi ablasi sistematis (A0 hingga A16)",
       ablationIntro:
         "Menghapus graf (A1), edge kebalikan (A5), head simetris (A8), atau Jumping Knowledge (A16) menurunkan Macro-F1 uji sebesar 0.011 hingga 0.014.",
@@ -747,7 +747,7 @@ export const DICT: Record<Lang, Dictionary> = {
         "Perubahan probabilitas saat satu laga historis dilepas untuk melihat laga masa lalu mana yang paling memengaruhi prediksi target.",
       ragTitle: "Benchmark retrieval Graph-RAG Fase 4A",
       ragIntro:
-        "Dievaluasi pada 24 kueri bilingual (12 EN, 12 ID) di 2,677 chunk. Multilingual-e5-large mencapai Hit@5 1.000 pada kedua bahasa dan terkompresi ke int8 4.00 MB tanpa penurunan.",
+        "Dievaluasi pada 24 kueri bilingual (12 EN, 12 ID) di 2,683 chunk terindeks (68 dokumen, 2,615 petarung). Multilingual-e5-large mencapai Hit@5 1.000 pada kedua bahasa dan terkompresi ke int8 4.00 MB tanpa penurunan.",
       guardrailTitle: "Audit 13/13 Guardrail dan Q&A terverifikasi",
     },
     assistant: {
@@ -757,7 +757,7 @@ export const DICT: Record<Lang, Dictionary> = {
       welcome:
         "Tanyakan dalam Bahasa Indonesia atau Inggris tentang metrik walk-forward PUNCHLINE, ablasi A0 hingga A16, style clash, profil 2,615 petarung UFC, atau prediksi laga head-to-head. Setiap jawaban faktual menyertakan sitasi chunk terverifikasi.",
       consoleTitle: "Konsol Graph-RAG bilingual",
-      chunksLabel: "2,677 chunk terindeks (62 dokumen, 2,615 petarung)",
+      chunksLabel: "2,683 chunk terindeks (68 dokumen, 2,615 petarung)",
       pinTitle: "Sematkan konteks laga live (opsional)",
       pinNone: "Belum ada laga disematkan",
       pinClear: "Lepas sematan",

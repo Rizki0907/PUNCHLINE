@@ -530,7 +530,7 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
                       <tr key={i}>
                         <td style={{ fontSize: "var(--text-xs)" }}>{e.past_fight}</td>
                         <td className="num" style={{ fontSize: "var(--text-xs)" }}>
-                          {e.delta_prob >= 0 ? "+" : ""}{(e.delta_prob * 1000).toFixed(3)}e-3
+                          {e.delta_prob >= 0 ? "+" : ""}{e.delta_prob.toFixed(5)}
                         </td>
                       </tr>
                     ))}
@@ -727,7 +727,7 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.rag_guardrails.slice(0, 8).map((g) => (
+                      {data.rag_guardrails.map((g) => (
                         <tr key={g.test_id}>
                           <td className="num">{g.test_id} ({g.lang})</td>
                           <td className="num" style={{ fontSize: "var(--text-xs)" }}>{g.actual_route}</td>
