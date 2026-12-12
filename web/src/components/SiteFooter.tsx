@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { BrandLogo } from "./BrandLogo";
+import { usePrefs } from "./PreferencesProvider";
 
 export function SiteFooter() {
+  const { t } = usePrefs();
+
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -9,29 +14,25 @@ export function SiteFooter() {
           <Link href="/" prefetch={true} className="brand-link" aria-label="PUNCHLINE home">
             <BrandLogo size="footer" />
           </Link>
-          <p className="muted-text">
-            Academic Sport Science Graph ML project (Graf Sains Data, S1 Sains Data, FMIPA Universitas Negeri Surabaya, Class INT24). Finish-method probabilities are for research only, not betting advice.
-          </p>
+          <p className="muted-text">{t.footer.notice}</p>
         </div>
         <div className="footer-meta">
           <div className="footer-links">
-            <Link href="/scout" prefetch={true}>Tactical Scout</Link>
-            <Link href="/fighters" prefetch={true}>Fighter Explorer</Link>
-            <Link href="/assistant" prefetch={true}>RAG Assistant</Link>
+            <Link href="/scout" prefetch={true}>{t.nav.scout}</Link>
+            <Link href="/science" prefetch={true}>{t.nav.science}</Link>
+            <Link href="/fighters" prefetch={true}>{t.nav.fighters}</Link>
+            <Link href="/models" prefetch={true}>{t.nav.models}</Link>
+            <Link href="/assistant" prefetch={true}>{t.nav.assistant}</Link>
             <a
               href="https://github.com/Rizki0907/PUNCHLINE"
               target="_blank"
               rel="noreferrer"
             >
-              GitHub repository
+              {t.footer.repo}
             </a>
           </div>
-          <div>
-            Group 1: Rizki Piji Fathoni (029), Mylovia Mahesa Ayu (001), Alfin Jayadi (082), Nazril Ravi Pratama (129)
-          </div>
-          <div>
-            Verified full 5-seed walk-forward run (2023 to 2026, n = 2,038 test bouts)
-          </div>
+          <div>{t.footer.team}</div>
+          <div>{t.footer.verified}</div>
         </div>
       </div>
     </footer>

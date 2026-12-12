@@ -10,6 +10,7 @@ import {
   loadFullRoster,
   setCachedPrediction,
 } from "@/lib/rosterClient";
+import { usePrefs } from "./PreferencesProvider";
 import { ProbBar } from "./ProbBar";
 
 export interface FighterOption {
@@ -29,17 +30,33 @@ export interface ScoutPreset {
   divId: number;
 }
 
+type BacktestTuple = [
+  string, number, number, number, string, string, number, number,
+  number, number, number, number,
+  number, number, number, number, number, number, number, number, number
+];
+
+interface BacktestBundle {
+  divisions: string[];
+  classes: string[];
+  rows: BacktestTuple[];
+}
+
+let cachedBacktest: BacktestBundle | null = null;
+
 function FighterPicker({
   id,
   label,
   selected,
   options,
+  placeholder,
   onSelect,
 }: {
   id: string;
   label: string;
   selected: FighterOption;
   options: FighterOption[];
+  placeholder: string;
   onSelect: (opt: FighterOption) => void;
 }) {
   const [query, setQuery] = useState(selected.name);
@@ -51,9 +68,7 @@ function FighterPicker({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q || q === selected.name.toLowerCase()) {
-      return options.slice(0, 14);
-    }
+    if (!q || q === selected.name.toLowerCase()) return options.slice(0, 14);
     const starts: FighterOption[] = [];
     const contains: FighterOption[] = [];
     for (const o of options) {
@@ -82,7 +97,7 @@ function FighterPicker({
           setQuery(e.target.value);
           setOpen(true);
         }}
-        placeholder="Search fighter name…"
+        placeholder={placeholder}
       />
       {open && filtered.length > 0 ? (
         <div className="search-dropdown" role="listbox" aria-label={label}>
@@ -118,18 +133,25 @@ function callBadge(call: string): string {
   return "badge badge-dec";
 }
 
+const CLS_NAMES = ["KO/TKO", "SUB", "DEC"];
+
 export function ScoutWorkbench({
   initialPrediction,
+  presetPredictions,
   initialFighters,
   divisions,
   presets,
 }: {
   initialPrediction: MatchupPrediction;
+  presetPredictions: Record<string, MatchupPrediction>;
   initialFighters: FighterOption[];
   divisions: string[];
   presets: ScoutPreset[];
 }) {
+  const { t } = usePrefs();
   const searchParams = useSearchParams();
+
+  const [tab, setTab] = useState<"sim" | "backtest" | "card">("sim");
   const [fighters, setFighters] = useState<FighterOption[]>(
     () => getCachedRoster() ?? initialFighters
   );
@@ -148,7 +170,27 @@ export function ScoutWorkbench({
   const [liveSwapDelta, setLiveSwapDelta] = useState<number | null>(null);
   const appliedParamsRef = useRef(false);
 
+  // Backtest state (lazy-loaded on tab click)
+  const [btData, setBtData] = useState<BacktestBundle | null>(() => cachedBacktest);
+  const [btLoading, setBtLoading] = useState(false);
+  const [btSearch, setBtSearch] = useState("");
+  const [btYear, setBtYear] = useState("ALL");
+  const [btDiv, setBtDiv] = useState("ALL");
+  const [btActual, setBtActual] = useState("ALL");
+  const [btStatus, setBtStatus] = useState("ALL");
+  const [btPage, setBtPage] = useState(0);
+  const [selectedBt, setSelectedBt] = useState<BacktestTuple | null>(null);
+
+  // Fight card builder state (initialized with 3 marquee bouts)
+  const [cardBouts, setCardBouts] = useState<MatchupPrediction[]>(() =>
+    presets
+      .slice(0, 3)
+      .map((p) => presetPredictions[p.label])
+      .filter((x): x is MatchupPrediction => Boolean(x))
+  );
+
   useEffect(() => {
+    const defCtx = { isMainEvent: true, isApex: false, isPpv: true, isHighAltitude: false };
     setCachedPrediction(
       initialPrediction.fighterA.u,
       initialPrediction.fighterB.u,
@@ -156,6 +198,10 @@ export function ScoutWorkbench({
       initialPrediction.context,
       initialPrediction
     );
+    for (const p of presets) {
+      const pre = presetPredictions[p.label];
+      if (pre) setCachedPrediction(p.uA, p.uB, p.divId, defCtx, pre);
+    }
     let mounted = true;
     void loadFullRoster().then((all) => {
       if (mounted && all.length > 0) setFighters(all);
@@ -163,32 +209,36 @@ export function ScoutWorkbench({
     return () => {
       mounted = false;
     };
-  }, [initialPrediction]);
+  }, [initialPrediction, presets, presetPredictions]);
+
+  useEffect(() => {
+    if (tab !== "backtest" || btData) return;
+    setBtLoading(true);
+    fetch("/data/backtest_2038.json", { cache: "force-cache" })
+      .then((r) => r.json() as Promise<BacktestBundle>)
+      .then((d) => {
+        cachedBacktest = d;
+        setBtData(d);
+        if (d.rows.length > 0) setSelectedBt(d.rows[d.rows.length - 1]);
+      })
+      .finally(() => setBtLoading(false));
+  }, [tab, btData]);
 
   const fighterMap = useMemo(() => {
     const m = new Map<number, FighterOption>();
     for (const f of fighters) m.set(f.u, f);
-    if (!m.has(pred.fighterA.u)) {
-      m.set(pred.fighterA.u, {
-        u: pred.fighterA.u,
-        name: pred.fighterA.name,
-        div: pred.fighterA.div,
-        div_id: pred.fighterA.div_id,
-        style: pred.fighterA.style,
-        n_fights: pred.fighterA.n_fights,
-        pr_dom: pred.fighterA.pr_dom,
-      });
-    }
-    if (!m.has(pred.fighterB.u)) {
-      m.set(pred.fighterB.u, {
-        u: pred.fighterB.u,
-        name: pred.fighterB.name,
-        div: pred.fighterB.div,
-        div_id: pred.fighterB.div_id,
-        style: pred.fighterB.style,
-        n_fights: pred.fighterB.n_fights,
-        pr_dom: pred.fighterB.pr_dom,
-      });
+    for (const f of [pred.fighterA, pred.fighterB]) {
+      if (!m.has(f.u)) {
+        m.set(f.u, {
+          u: f.u,
+          name: f.name,
+          div: f.div,
+          div_id: f.div_id,
+          style: f.style,
+          n_fights: f.n_fights,
+          pr_dom: f.pr_dom,
+        });
+      }
     }
     return m;
   }, [fighters, pred]);
@@ -208,7 +258,6 @@ export function ScoutWorkbench({
       return;
     }
     setErrorMsg(null);
-
     if (!comparePrev) {
       const cached = getCachedPrediction(nextA, nextB, nextDiv, ctx);
       if (cached) {
@@ -217,18 +266,12 @@ export function ScoutWorkbench({
         return;
       }
     }
-
     setLoading(true);
     try {
       const res = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uA: nextA,
-          uB: nextB,
-          divId: nextDiv,
-          ...ctx,
-        }),
+        body: JSON.stringify({ uA: nextA, uB: nextB, divId: nextDiv, ...ctx }),
       });
       const payload = await res.json();
       if (!res.ok) {
@@ -267,8 +310,7 @@ export function ScoutWorkbench({
     if (pA === initialPrediction.fighterA.u && pB === initialPrediction.fighterB.u) return;
     setUA(pA);
     setUB(pB);
-    const knownA = fighterMap.get(pA);
-    const nextDiv = knownA?.div_id ?? divId;
+    const nextDiv = fighterMap.get(pA)?.div_id ?? divId;
     setDivId(nextDiv);
     void fetchPrediction(pA, pB, nextDiv, {
       isMainEvent: true,
@@ -285,11 +327,7 @@ export function ScoutWorkbench({
     setUA(nextA);
     setUB(nextB);
     setLiveSwapDelta(0);
-    setPred({
-      ...prev,
-      fighterA: prev.fighterB,
-      fighterB: prev.fighterA,
-    });
+    setPred({ ...prev, fighterA: prev.fighterB, fighterB: prev.fighterA });
     void fetchPrediction(
       nextA,
       nextB,
@@ -319,312 +357,811 @@ export function ScoutWorkbench({
   const fB = pred.fighterB;
   const ms = pred.models.metaStacker;
 
-  const tapeRows = [
-    { label: "Height (cm)", a: fA.hgt.toFixed(1), b: fB.hgt.toFixed(1) },
-    { label: "Reach (cm)", a: fA.rch.toFixed(1), b: fB.rch.toFixed(1) },
-    {
-      label: "Ape index (cm)",
-      a: `${fA.ape >= 0 ? "+" : ""}${fA.ape.toFixed(1)}`,
-      b: `${fB.ape >= 0 ? "+" : ""}${fB.ape.toFixed(1)}`,
-    },
-    { label: "UFC bouts", a: String(fA.n_fights), b: String(fB.n_fights) },
-    { label: "Win rate", a: `${(fA.win_rate * 100).toFixed(1)}%`, b: `${(fB.win_rate * 100).toFixed(1)}%` },
-    { label: "Dominance PageRank", a: fA.pr_dom.toFixed(5), b: fB.pr_dom.toFixed(5) },
-    { label: "Sig. strikes / min", a: fA.stats.sig_pm.toFixed(2), b: fB.stats.sig_pm.toFixed(2) },
-    { label: "Takedowns / 15m", a: (fA.stats.td_pm * 15).toFixed(2), b: (fB.stats.td_pm * 15).toFixed(2) },
-    { label: "Control time share", a: `${(fA.stats.ctrl_share * 100).toFixed(1)}%`, b: `${(fB.stats.ctrl_share * 100).toFixed(1)}%` },
-    {
-      label: "KO / SUB win rate",
-      a: `${(fA.stats.ko_win_rate * 100).toFixed(0)}% / ${(fA.stats.sub_win_rate * 100).toFixed(0)}%`,
-      b: `${(fB.stats.ko_win_rate * 100).toFixed(0)}% / ${(fB.stats.sub_win_rate * 100).toFixed(0)}%`,
-    },
+  const tapeBars = [
+    { label: "Height (cm)", a: fA.hgt, b: fB.hgt, fmt: (v: number) => v.toFixed(0), max: 215 },
+    { label: "Reach (cm)", a: fA.rch, b: fB.rch, fmt: (v: number) => v.toFixed(0), max: 220 },
+    { label: "UFC bouts", a: fA.n_fights, b: fB.n_fights, fmt: (v: number) => String(v), max: 40 },
+    { label: "Win rate", a: fA.win_rate * 100, b: fB.win_rate * 100, fmt: (v: number) => `${v.toFixed(0)}%`, max: 100 },
+    { label: "Sig. str / min", a: fA.stats.sig_pm, b: fB.stats.sig_pm, fmt: (v: number) => v.toFixed(2), max: 7.5 },
+    { label: "TD / 15 min", a: fA.stats.td_pm * 15, b: fB.stats.td_pm * 15, fmt: (v: number) => v.toFixed(2), max: 6 },
+    { label: "Ctrl share", a: fA.stats.ctrl_share * 100, b: fB.stats.ctrl_share * 100, fmt: (v: number) => `${v.toFixed(0)}%`, max: 60 },
+    { label: "KO win rate", a: fA.stats.ko_win_rate * 100, b: fB.stats.ko_win_rate * 100, fmt: (v: number) => `${v.toFixed(0)}%`, max: 70 },
+    { label: "SUB win rate", a: fA.stats.sub_win_rate * 100, b: fB.stats.sub_win_rate * 100, fmt: (v: number) => `${v.toFixed(0)}%`, max: 60 },
+    { label: "Dom. PageRank", a: fA.pr_dom * 1000, b: fB.pr_dom * 1000, fmt: (v: number) => (v / 1000).toFixed(4), max: 9 },
   ];
+
+  const koClashVal =
+    fA.stats.ko_win_rate * fB.stats.ko_loss_rate + fB.stats.ko_win_rate * fA.stats.ko_loss_rate;
+  const subClashVal =
+    fA.stats.sub_win_rate * fB.stats.sub_loss_rate + fB.stats.sub_win_rate * fA.stats.sub_loss_rate;
+  const tdClashVal =
+    fA.stats.td_pm * (1 - fB.stats.td_def) + fB.stats.td_pm * (1 - fA.stats.td_def);
+
+  const btFiltered = useMemo(() => {
+    if (!btData) return [];
+    const q = btSearch.trim().toLowerCase();
+    return btData.rows
+      .filter((r) => {
+        if (btYear !== "ALL" && String(r[1]) !== btYear) return false;
+        if (btDiv !== "ALL" && btData.divisions[r[6]] !== btDiv) return false;
+        if (btActual !== "ALL" && CLS_NAMES[r[8]] !== btActual) return false;
+        if (btStatus === "STK_RIGHT" && r[9] !== r[8]) return false;
+        if (btStatus === "GNN_BEAT_XGB" && !(r[10] === r[8] && r[11] !== r[8])) return false;
+        if (btStatus === "MISSED" && r[9] === r[8]) return false;
+        if (q && !r[4].toLowerCase().includes(q) && !r[5].toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .reverse();
+  }, [btData, btSearch, btYear, btDiv, btActual, btStatus]);
+
+  const btSummary = useMemo(() => {
+    const n = btFiltered.length;
+    if (n === 0) return { n: 0, stk: 0, ens: 0, xgb: 0 };
+    let stk = 0;
+    let ens = 0;
+    let xgb = 0;
+    for (const r of btFiltered) {
+      if (r[9] === r[8]) stk += 1;
+      if (r[10] === r[8]) ens += 1;
+      if (r[11] === r[8]) xgb += 1;
+    }
+    return { n, stk: (stk / n) * 100, ens: (ens / n) * 100, xgb: (xgb / n) * 100 };
+  }, [btFiltered]);
+
+  const btPageSize = 14;
+  const btPages = Math.max(1, Math.ceil(btFiltered.length / btPageSize));
+  const btSafePage = Math.min(btPage, btPages - 1);
+  const btVisible = btFiltered.slice(btSafePage * btPageSize, (btSafePage + 1) * btPageSize);
+
+  const cardExpected = useMemo(() => {
+    let ko = 0;
+    let sub = 0;
+    let dec = 0;
+    for (const b of cardBouts) {
+      ko += b.models.metaStacker.ko;
+      sub += b.models.metaStacker.sub;
+      dec += b.models.metaStacker.dec;
+    }
+    return { ko, sub, dec };
+  }, [cardBouts]);
 
   const askHref = `/assistant?a=${fA.u}&b=${fB.u}&q=${encodeURIComponent(
     `Analyze the style clash and predicted finish probabilities for ${fA.name} vs ${fB.name}.`
   )}`;
 
   return (
-    <div className="stack-lg">
-      <div className="sheet stack-md">
-        <div className="row-between">
-          <h2 className="sub-title">Configure matchup</h2>
-          <div className="prompt-chips">
-            {presets.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="chip chip-btn"
-                aria-pressed={
-                  (uA === p.uA && uB === p.uB) || (uA === p.uB && uB === p.uA)
-                }
-                onClick={() => handlePreset(p)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+    <div className="panel-enter">
+      <section className="page-head">
+        <div className="container stack-sm">
+          <h1 className="page-title">{t.scout.title}</h1>
+          <p className="section-intro">{t.scout.intro}</p>
         </div>
+      </section>
 
-        <div className="scout-controls">
-          <FighterPicker
-            id="fighter-a-input"
-            label="Fighter A"
-            selected={optA}
-            options={fighters}
-            onSelect={(opt) => {
-              setUA(opt.u);
-              setDivId(opt.div_id);
-              void fetchPrediction(opt.u, uB, opt.div_id, {
-                isMainEvent,
-                isApex,
-                isPpv,
-                isHighAltitude,
-              });
-            }}
-          />
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleSwap}
-            disabled={loading}
-            title="Swap Fighter A and Fighter B to verify exact order invariance"
-          >
-            Swap A and B
-          </button>
-
-          <FighterPicker
-            id="fighter-b-input"
-            label="Fighter B"
-            selected={optB}
-            options={fighters}
-            onSelect={(opt) => {
-              setUB(opt.u);
-              void fetchPrediction(uA, opt.u, divId, {
-                isMainEvent,
-                isApex,
-                isPpv,
-                isHighAltitude,
-              });
-            }}
-          />
-        </div>
-
-        <div className="toggle-row">
-          <div style={{ minWidth: "220px" }}>
-            <label htmlFor="division-select" className="field-label">
-              Weight division
-            </label>
-            <select
-              id="division-select"
-              className="field-select"
-              value={divId}
-              onChange={(e) => {
-                const nextDiv = Number(e.target.value);
-                setDivId(nextDiv);
-                void fetchPrediction(uA, uB, nextDiv, {
-                  isMainEvent,
-                  isApex,
-                  isPpv,
-                  isHighAltitude,
-                });
-              }}
+      <section className="page-section">
+        <div className="container stack-lg">
+          <div className="tab-row" role="tablist" aria-label="Tactical Scout views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "sim"}
+              className="tab-btn"
+              onClick={() => setTab("sim")}
             >
-              {divisions.map((d, idx) => (
-                <option key={d} value={idx}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              {t.scout.tabSim}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "backtest"}
+              className="tab-btn"
+              onClick={() => setTab("backtest")}
+            >
+              {t.scout.tabBacktest}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "card"}
+              className="tab-btn"
+              onClick={() => setTab("card")}
+            >
+              {t.scout.tabCard}
+            </button>
           </div>
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={isMainEvent}
-              onChange={(e) => {
-                const v = e.target.checked;
-                setIsMainEvent(v);
-                void fetchPrediction(uA, uB, divId, {
-                  isMainEvent: v,
-                  isApex,
-                  isPpv,
-                  isHighAltitude,
-                });
-              }}
-            />
-            <span>5-round main event</span>
-          </label>
+          {tab === "sim" ? (
+            <div className="stack-lg panel-enter">
+              <div className="sheet stack-md">
+                <div className="row-between">
+                  <h2 className="sub-title">{t.scout.configureTitle}</h2>
+                  <div className="prompt-chips">
+                    {presets.map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        className="chip chip-btn"
+                        aria-pressed={
+                          (uA === p.uA && uB === p.uB) || (uA === p.uB && uB === p.uA)
+                        }
+                        onClick={() => handlePreset(p)}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={isPpv}
-              onChange={(e) => {
-                const v = e.target.checked;
-                setIsPpv(v);
-                void fetchPrediction(uA, uB, divId, {
-                  isMainEvent,
-                  isApex,
-                  isPpv: v,
-                  isHighAltitude,
-                });
-              }}
-            />
-            <span>PPV numbered card</span>
-          </label>
+                <div className="scout-controls">
+                  <FighterPicker
+                    id="fighter-a-input"
+                    label={t.scout.fighterA}
+                    selected={optA}
+                    options={fighters}
+                    placeholder={t.common.searchPlaceholder}
+                    onSelect={(opt) => {
+                      setUA(opt.u);
+                      setDivId(opt.div_id);
+                      void fetchPrediction(opt.u, uB, opt.div_id, {
+                        isMainEvent,
+                        isApex,
+                        isPpv,
+                        isHighAltitude,
+                      });
+                    }}
+                  />
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={isApex}
-              onChange={(e) => {
-                const v = e.target.checked;
-                setIsApex(v);
-                void fetchPrediction(uA, uB, divId, {
-                  isMainEvent,
-                  isApex: v,
-                  isPpv,
-                  isHighAltitude,
-                });
-              }}
-            />
-            <span>UFC Apex small cage</span>
-          </label>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSwap}
+                    disabled={loading}
+                  >
+                    {t.common.swapAB}
+                  </button>
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={isHighAltitude}
-              onChange={(e) => {
-                const v = e.target.checked;
-                setIsHighAltitude(v);
-                void fetchPrediction(uA, uB, divId, {
-                  isMainEvent,
-                  isApex,
-                  isPpv,
-                  isHighAltitude: v,
-                });
-              }}
-            />
-            <span>High altitude venue</span>
-          </label>
-        </div>
+                  <FighterPicker
+                    id="fighter-b-input"
+                    label={t.scout.fighterB}
+                    selected={optB}
+                    options={fighters}
+                    placeholder={t.common.searchPlaceholder}
+                    onSelect={(opt) => {
+                      setUB(opt.u);
+                      void fetchPrediction(uA, opt.u, divId, {
+                        isMainEvent,
+                        isApex,
+                        isPpv,
+                        isHighAltitude,
+                      });
+                    }}
+                  />
+                </div>
 
-        {errorMsg ? (
-          <p style={{ color: "var(--color-error)", fontSize: "var(--text-sm)" }}>{errorMsg}</p>
-        ) : null}
-      </div>
+                <div className="toggle-row">
+                  <div style={{ minWidth: "220px" }}>
+                    <label htmlFor="division-select" className="field-label">
+                      {t.scout.weightDiv}
+                    </label>
+                    <select
+                      id="division-select"
+                      className="field-select"
+                      value={divId}
+                      onChange={(e) => {
+                        const nextDiv = Number(e.target.value);
+                        setDivId(nextDiv);
+                        void fetchPrediction(uA, uB, nextDiv, {
+                          isMainEvent,
+                          isApex,
+                          isPpv,
+                          isHighAltitude,
+                        });
+                      }}
+                    >
+                      {divisions.map((d, idx) => (
+                        <option key={d} value={idx}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-      <div className="split-2">
-        <div className="sheet stack-md" aria-live="polite">
-          <div className="row-between rule-bottom">
-            <div className="stack-sm" style={{ gap: "var(--space-3xs)" }}>
-              <span className="muted-text">
-                {pred.division} ({pred.context.isMainEvent ? "5-round main event" : "3-round bout"})
-              </span>
-              <div className="matchup-names">
-                <span className="fighter-heading">{fA.name}</span>
-                <span className="vs-tag">vs</span>
-                <span className="fighter-heading">{fB.name}</span>
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isMainEvent}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setIsMainEvent(v);
+                        void fetchPrediction(uA, uB, divId, {
+                          isMainEvent: v,
+                          isApex,
+                          isPpv,
+                          isHighAltitude,
+                        });
+                      }}
+                    />
+                    <span>{t.scout.ctxMain}</span>
+                  </label>
+
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isPpv}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setIsPpv(v);
+                        void fetchPrediction(uA, uB, divId, {
+                          isMainEvent,
+                          isApex,
+                          isPpv: v,
+                          isHighAltitude,
+                        });
+                      }}
+                    />
+                    <span>{t.scout.ctxPpv}</span>
+                  </label>
+
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isApex}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setIsApex(v);
+                        void fetchPrediction(uA, uB, divId, {
+                          isMainEvent,
+                          isApex: v,
+                          isPpv,
+                          isHighAltitude,
+                        });
+                      }}
+                    />
+                    <span>{t.scout.ctxApex}</span>
+                  </label>
+
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isHighAltitude}
+                      onChange={(e) => {
+                        const v = e.target.checked;
+                        setIsHighAltitude(v);
+                        void fetchPrediction(uA, uB, divId, {
+                          isMainEvent,
+                          isApex,
+                          isPpv,
+                          isHighAltitude: v,
+                        });
+                      }}
+                    />
+                    <span>{t.scout.ctxAlt}</span>
+                  </label>
+                </div>
+
+                {errorMsg ? (
+                  <p style={{ color: "var(--color-error)", fontSize: "var(--text-sm)" }}>{errorMsg}</p>
+                ) : null}
+              </div>
+
+              <div className="split-equal">
+                <div className="sheet sheet-focal stack-md" aria-live="polite">
+                  <div className="row-between rule-bottom">
+                    <div className="stack-xs">
+                      <span className="muted-text">
+                        {pred.division} ({pred.context.isMainEvent ? t.scout.ctxMain : "3-round"})
+                      </span>
+                      <div className="matchup-names">
+                        <span className="fighter-heading">{fA.name}</span>
+                        <span className="vs-tag">{t.common.vs}</span>
+                        <span className="fighter-heading">{fB.name}</span>
+                      </div>
+                    </div>
+                    <span className={callBadge(ms.call)}>
+                      {t.common.primaryCall}: {ms.call}
+                    </span>
+                  </div>
+
+                  <ProbBar probs={ms} label="Hybrid Meta-Stacker" showLegend />
+
+                  <div className="rule-top stack-md">
+                    <div className="row-between">
+                      <h3 className="sub-title">{t.scout.perArchTitle}</h3>
+                      <span className="badge badge-pass num">
+                        {t.common.symmetryError} {(liveSwapDelta ?? pred.symmetryError).toExponential(2)}
+                      </span>
+                    </div>
+                    <ProbBar probs={pred.models.graphEnsemble} label="Graph Ensemble (R-GCN + GraphSAGE + HGT)" />
+                    <ProbBar probs={pred.models.rgcn} label="R-GCN (temporal decay, 2 layers)" />
+                    <ProbBar probs={pred.models.graphsage} label="GraphSAGE (3 layers, JK-gated)" />
+                    <ProbBar probs={pred.models.hgt} label="HGT (4-head relational attention)" />
+                    <ProbBar probs={pred.models.xgboost} label="XGBoost (tabular baseline)" />
+                  </div>
+
+                  <div className="rule-top stack-sm">
+                    <h3 className="sub-title">{t.scout.driversTitle}</h3>
+                    <p className="muted-text" style={{ fontSize: "var(--text-xs)" }}>
+                      {t.scout.driversIntro}
+                    </p>
+                    <dl className="fact-list">
+                      <div className="fact-item">
+                        <dt>KO danger clash index</dt>
+                        <dd className="num">{(koClashVal * 100).toFixed(1)}</dd>
+                      </div>
+                      <div className="fact-item">
+                        <dt>Submission danger clash</dt>
+                        <dd className="num">{(subClashVal * 100).toFixed(1)}</dd>
+                      </div>
+                      <div className="fact-item">
+                        <dt>Takedown pressure clash</dt>
+                        <dd className="num">{(tdClashVal * 15).toFixed(2)} /15m</dd>
+                      </div>
+                      <div className="fact-item">
+                        <dt>Style cosine similarity</dt>
+                        <dd className="num">{pred.styleCosine.toFixed(3)}</dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="rule-top row-between" style={{ marginTop: "auto" }}>
+                    <span className="muted-text num" style={{ fontSize: "var(--text-xs)" }}>
+                      {pred.latencyMs.toFixed(1)} ms ({loading ? t.common.updating : t.common.ready})
+                    </span>
+                    <div className="row-gap">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() => {
+                          setCardBouts((prev) =>
+                            prev.length >= 5 ? prev : [...prev, pred]
+                          );
+                          setTab("card");
+                        }}
+                      >
+                        + {t.scout.tabCard}
+                      </button>
+                      <Link href={askHref} prefetch={true} className="btn btn-primary btn-compact">
+                        {t.scout.askRagBtn}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sheet stack-md">
+                  <div className="stack-sm rule-bottom">
+                    <h3 className="sub-title">{t.scout.tapeTitle}</h3>
+                    <div className="row-between" style={{ fontSize: "var(--text-xs)" }}>
+                      <span className="badge badge-ko">
+                        {fA.name} ({fA.stance})
+                      </span>
+                      <span className="badge badge-sub">
+                        {fB.name} ({fB.stance})
+                      </span>
+                    </div>
+                    <div>
+                      {tapeBars.map((row) => {
+                        const pA = Math.min(100, Math.max(4, (row.a / row.max) * 100));
+                        const pB = Math.min(100, Math.max(4, (row.b / row.max) * 100));
+                        return (
+                          <div key={row.label} className="dual-tape-row">
+                            <span className="num">{row.fmt(row.a)}</span>
+                            <div className="dual-bar-left">
+                              <div className="dual-fill-a" style={{ width: `${pA.toFixed(1)}%` }} />
+                            </div>
+                            <span className="muted-text" style={{ textAlign: "center", fontSize: "var(--text-xs)" }}>
+                              {row.label}
+                            </span>
+                            <div className="dual-bar-right">
+                              <div className="dual-fill-b" style={{ width: `${pB.toFixed(1)}%` }} />
+                            </div>
+                            <span className="num" style={{ textAlign: "right" }}>
+                              {row.fmt(row.b)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="stack-sm rule-bottom">
+                    <h3 className="sub-title">{t.scout.clashTitle}</h3>
+                    <p className="muted-text" style={{ fontSize: "var(--text-xs)" }}>
+                      {fA.name}: {fA.style}. {fB.name}: {fB.style}.
+                    </p>
+                    {pred.styleClash ? (
+                      <dl className="fact-list">
+                        <div className="fact-item">
+                          <dt>KO/TKO lift (n = {pred.styleClash.nFights})</dt>
+                          <dd className="num">
+                            {pred.styleClash.koLift.toFixed(2)}x (q={pred.styleClash.koQ.toFixed(3)})
+                          </dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>Submission lift</dt>
+                          <dd className="num">
+                            {pred.styleClash.subLift.toFixed(2)}x (q={pred.styleClash.subQ.toFixed(3)})
+                          </dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>Decision lift</dt>
+                          <dd className="num">
+                            {pred.styleClash.decLift.toFixed(2)}x (q={pred.styleClash.decQ.toFixed(3)})
+                          </dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>Rematch history</dt>
+                          <dd className="num">
+                            {pred.rematchHistory.count === 0
+                              ? t.scout.firstMeeting
+                              : `${pred.rematchHistory.count} (${pred.rematchHistory.previousFinishes.join(", ")})`}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : null}
+                  </div>
+
+                  <div className="row-between" style={{ marginTop: "auto" }}>
+                    <Link href={`/fighters?u=${fA.u}`} prefetch={true} className="btn btn-secondary btn-compact">
+                      {t.scout.inspectPrefix} {fA.name}
+                    </Link>
+                    <Link href={`/fighters?u=${fB.u}`} prefetch={true} className="btn btn-secondary btn-compact">
+                      {t.scout.inspectPrefix} {fB.name}
+                    </Link>
+                  </div>
+                </div>
               </div>
             </div>
-            <span className={callBadge(ms.call)}>Primary call: {ms.call}</span>
-          </div>
+          ) : tab === "backtest" ? (
+            <div className="stack-lg panel-enter">
+              <div className="sheet stack-md">
+                <div>
+                  <h2 className="sub-title">{t.scout.backtestTitle}</h2>
+                  <p className="muted-text">{t.scout.backtestIntro}</p>
+                </div>
 
-          <ProbBar probs={ms} label="Hybrid Meta-Stacker (primary calibrated model)" showLegend />
+                <div className="filter-bar-5">
+                  <div>
+                    <label htmlFor="bt-search" className="field-label">{t.common.searchFighter}</label>
+                    <input
+                      id="bt-search"
+                      className="field-input"
+                      placeholder={t.common.searchPlaceholder}
+                      value={btSearch}
+                      onChange={(e) => {
+                        setBtSearch(e.target.value);
+                        setBtPage(0);
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bt-year" className="field-label">{t.scout.filterYear}</label>
+                    <select
+                      id="bt-year"
+                      className="field-select"
+                      value={btYear}
+                      onChange={(e) => {
+                        setBtYear(e.target.value);
+                        setBtPage(0);
+                      }}
+                    >
+                      <option value="ALL">2023 to 2026</option>
+                      <option value="2026">2026</option>
+                      <option value="2025">2025</option>
+                      <option value="2024">2024</option>
+                      <option value="2023">2023</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="bt-div" className="field-label">{t.common.division}</label>
+                    <select
+                      id="bt-div"
+                      className="field-select"
+                      value={btDiv}
+                      onChange={(e) => {
+                        setBtDiv(e.target.value);
+                        setBtPage(0);
+                      }}
+                    >
+                      <option value="ALL">{t.common.allDivisions}</option>
+                      {divisions.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="bt-actual" className="field-label">{t.scout.filterActual}</label>
+                    <select
+                      id="bt-actual"
+                      className="field-select"
+                      value={btActual}
+                      onChange={(e) => {
+                        setBtActual(e.target.value);
+                        setBtPage(0);
+                      }}
+                    >
+                      <option value="ALL">KO / SUB / DEC</option>
+                      <option value="KO/TKO">KO/TKO</option>
+                      <option value="SUB">SUB</option>
+                      <option value="DEC">DEC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="bt-status" className="field-label">{t.scout.filterStatus}</label>
+                    <select
+                      id="bt-status"
+                      className="field-select"
+                      value={btStatus}
+                      onChange={(e) => {
+                        setBtStatus(e.target.value);
+                        setBtPage(0);
+                      }}
+                    >
+                      <option value="ALL">{t.scout.statusAll}</option>
+                      <option value="STK_RIGHT">{t.scout.statusStkRight}</option>
+                      <option value="GNN_BEAT_XGB">{t.scout.statusGnnBeatXgb}</option>
+                      <option value="MISSED">{t.scout.statusMissed}</option>
+                    </select>
+                  </div>
+                </div>
 
-          <div className="rule-top stack-md">
-            <div className="row-between">
-              <h3 className="sub-title">Per-architecture breakdown</h3>
-              <span className="badge badge-pass num">
-                Symmetry error {(liveSwapDelta ?? pred.symmetryError).toExponential(2)}
-              </span>
+                <div className="stat-strip stat-strip-4 rule-top" style={{ borderBottom: "none" }}>
+                  <div className="stat-cell">
+                    <span className="stat-value">{btSummary.n.toLocaleString("en-US")}</span>
+                    <span className="stat-label">Filtered test bouts</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{btSummary.stk.toFixed(1)}%</span>
+                    <span className="stat-label">Meta-Stacker accuracy</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{btSummary.ens.toFixed(1)}%</span>
+                    <span className="stat-label">Graph Ensemble accuracy</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{btSummary.xgb.toFixed(1)}%</span>
+                    <span className="stat-label">XGBoost accuracy</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="split-2">
+                <div className="sheet stack-md">
+                  {btLoading ? (
+                    <p className="muted-text">{t.common.loading}</p>
+                  ) : (
+                    <>
+                      <div className="data-table-wrap">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Matchup (Winner vs Loser)</th>
+                              <th>Actual</th>
+                              <th>Stacker</th>
+                              <th>Graph</th>
+                              <th>XGB</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {btVisible.map((r, i) => {
+                              const act = CLS_NAMES[r[8]];
+                              const stk = CLS_NAMES[r[9]];
+                              const ens = CLS_NAMES[r[10]];
+                              const xgb = CLS_NAMES[r[11]];
+                              const isSel = selectedBt && selectedBt[0] === r[0] && selectedBt[4] === r[4];
+                              return (
+                                <tr
+                                  key={`${r[0]}-${r[4]}-${i}`}
+                                  className="roster-row"
+                                  aria-selected={Boolean(isSel)}
+                                  onClick={() => setSelectedBt(r)}
+                                >
+                                  <td className="num muted-text" style={{ whiteSpace: "nowrap" }}>{r[0]}</td>
+                                  <td>
+                                    {r[4]} vs {r[5]}
+                                    {r[7] === 1 ? <span className="badge badge-neutral" style={{ marginLeft: "var(--space-xs)" }}>5R</span> : null}
+                                  </td>
+                                  <td><span className={callBadge(act)}>{act}</span></td>
+                                  <td><span className={stk === act ? "badge badge-pass" : "badge badge-neutral"}>{stk}</span></td>
+                                  <td><span className={ens === act ? "badge badge-pass" : "badge badge-neutral"}>{ens}</span></td>
+                                  <td><span className={xgb === act ? "badge badge-pass" : "badge badge-neutral"}>{xgb}</span></td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="pagination-row">
+                        <span className="muted-text num">
+                          {t.common.pageOf} {btSafePage + 1} / {btPages}
+                        </span>
+                        <div className="row-gap">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-compact"
+                            disabled={btSafePage === 0}
+                            onClick={() => setBtPage((p) => Math.max(0, p - 1))}
+                          >
+                            {t.common.previous}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-compact"
+                            disabled={btSafePage >= btPages - 1}
+                            onClick={() => setBtPage((p) => Math.min(btPages - 1, p + 1))}
+                          >
+                            {t.common.next}
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <aside className="sheet sticky-col stack-md">
+                  {selectedBt && btData ? (
+                    <>
+                      <div className="row-between rule-bottom">
+                        <div className="stack-xs">
+                          <span className="muted-text num">
+                            {selectedBt[0]} ({btData.divisions[selectedBt[6]]})
+                          </span>
+                          <h3 className="fighter-heading">
+                            {selectedBt[4]} vs {selectedBt[5]}
+                          </h3>
+                        </div>
+                        <span className={callBadge(CLS_NAMES[selectedBt[8]])}>
+                          Actual: {CLS_NAMES[selectedBt[8]]}
+                        </span>
+                      </div>
+
+                      <ProbBar
+                        probs={{
+                          ko: selectedBt[12],
+                          sub: selectedBt[13],
+                          dec: selectedBt[14],
+                          call: CLS_NAMES[selectedBt[9]] as "KO/TKO" | "SUB" | "DEC",
+                        }}
+                        label="Hybrid Meta-Stacker (pre-fight)"
+                        showLegend
+                      />
+                      <ProbBar
+                        probs={{
+                          ko: selectedBt[15],
+                          sub: selectedBt[16],
+                          dec: selectedBt[17],
+                          call: CLS_NAMES[selectedBt[10]] as "KO/TKO" | "SUB" | "DEC",
+                        }}
+                        label="Graph Ensemble (pre-fight)"
+                      />
+                      <ProbBar
+                        probs={{
+                          ko: selectedBt[18],
+                          sub: selectedBt[19],
+                          dec: selectedBt[20],
+                          call: CLS_NAMES[selectedBt[11]] as "KO/TKO" | "SUB" | "DEC",
+                        }}
+                        label="XGBoost (pre-fight)"
+                      />
+
+                      {selectedBt[2] >= 0 && selectedBt[3] >= 0 ? (
+                        <div className="rule-top">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-compact"
+                            onClick={() => {
+                              setUA(selectedBt[2]);
+                              setUB(selectedBt[3]);
+                              setDivId(selectedBt[6]);
+                              setIsMainEvent(selectedBt[7] === 1);
+                              setTab("sim");
+                              void fetchPrediction(selectedBt[2], selectedBt[3], selectedBt[6], {
+                                isMainEvent: selectedBt[7] === 1,
+                                isApex: false,
+                                isPpv: true,
+                                isHighAltitude: false,
+                              });
+                            }}
+                          >
+                            Load into live simulator
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className="muted-text">Select a historical bout to inspect pre-fight probabilities.</p>
+                  )}
+                </aside>
+              </div>
             </div>
-            <ProbBar probs={pred.models.graphEnsemble} label="Graph Ensemble (R-GCN + GraphSAGE + HGT)" />
-            <ProbBar probs={pred.models.rgcn} label="R-GCN (relation-weighted, 2 layers)" />
-            <ProbBar probs={pred.models.graphsage} label="GraphSAGE (3 layers, mean aggregation)" />
-            <ProbBar probs={pred.models.hgt} label="HGT (4-head relational attention)" />
-            <ProbBar probs={pred.models.xgboost} label="XGBoost (point-in-time tabular baseline)" />
-          </div>
+          ) : (
+            <div className="stack-lg panel-enter">
+              <div className="sheet stack-md">
+                <div className="row-between">
+                  <div>
+                    <h2 className="sub-title">{t.scout.cardTitle}</h2>
+                    <p className="muted-text">{t.scout.cardIntro}</p>
+                  </div>
+                  <div className="row-gap">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      onClick={() =>
+                        setCardBouts(
+                          presets
+                            .map((p) => presetPredictions[p.label])
+                            .filter((x): x is MatchupPrediction => Boolean(x))
+                        )
+                      }
+                    >
+                      {t.scout.cardLoadDream}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      disabled={cardBouts.length >= 5}
+                      onClick={() => setCardBouts((prev) => [...prev, pred])}
+                    >
+                      {t.scout.cardAddBtn}
+                    </button>
+                  </div>
+                </div>
 
-          <div className="rule-top row-between">
-            <span className="muted-text num">
-              Live server inference {pred.latencyMs.toFixed(1)} ms ({loading ? "updating" : "ready"})
-            </span>
-            <Link href={askHref} prefetch={true} className="btn btn-primary btn-compact">
-              Ask RAG Assistant about this matchup
-            </Link>
-          </div>
+                <div className="stat-strip stat-strip-4 rule-top" style={{ borderBottom: "none" }}>
+                  <div className="stat-cell">
+                    <span className="stat-value">{cardBouts.length}</span>
+                    <span className="stat-label">{t.scout.cardExpectedTitle}</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{cardExpected.ko.toFixed(2)}</span>
+                    <span className="stat-label">Expected {t.common.ko}</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{cardExpected.sub.toFixed(2)}</span>
+                    <span className="stat-label">Expected {t.common.sub}</span>
+                  </div>
+                  <div className="stat-cell">
+                    <span className="stat-value">{cardExpected.dec.toFixed(2)}</span>
+                    <span className="stat-label">Expected {t.common.dec}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="stack-md">
+                {cardBouts.map((b, idx) => (
+                  <div key={`${b.fighterA.u}-${b.fighterB.u}-${idx}`} className="sheet stack-sm">
+                    <div className="row-between">
+                      <div className="row-gap">
+                        <span className="badge badge-neutral num">Bout {idx + 1}</span>
+                        <strong style={{ fontSize: "var(--text-md)" }}>
+                          {b.fighterA.name} vs {b.fighterB.name}
+                        </strong>
+                        <span className="muted-text">({b.division})</span>
+                      </div>
+                      <div className="row-gap">
+                        <span className={callBadge(b.models.metaStacker.call)}>
+                          {b.models.metaStacker.call}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={() =>
+                            setCardBouts((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          {t.scout.cardRemove}
+                        </button>
+                      </div>
+                    </div>
+                    <ProbBar probs={b.models.metaStacker} label="Hybrid Meta-Stacker" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-
-        <div className="sheet stack-md">
-          <div className="stack-sm rule-bottom">
-            <h3 className="sub-title">Symmetric tale of the tape</h3>
-            <div className="row-between muted-text" style={{ fontSize: "var(--text-xs)" }}>
-              <span>{fA.name} ({fA.stance})</span>
-              <span>{fB.name} ({fB.stance})</span>
-            </div>
-            <div>
-              {tapeRows.map((row) => (
-                <div key={row.label} className="tape-row">
-                  <span className="num">{row.a}</span>
-                  <span className="tape-metric">{row.label}</span>
-                  <span className="num tape-right">{row.b}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="stack-sm rule-bottom">
-            <h3 className="sub-title">GMM style-clash context</h3>
-            <p className="muted-text">
-              {fA.name}: {fA.style}. {fB.name}: {fB.style}. Soft style cosine similarity{" "}
-              <span className="num">{pred.styleCosine.toFixed(3)}</span>.
-            </p>
-            {pred.styleClash ? (
-              <dl className="fact-list">
-                <div className="fact-item">
-                  <dt>Historical KO/TKO lift (n = {pred.styleClash.nFights})</dt>
-                  <dd className="num">
-                    {pred.styleClash.koLift.toFixed(2)}x (q = {pred.styleClash.koQ.toFixed(3)})
-                  </dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Historical Submission lift</dt>
-                  <dd className="num">
-                    {pred.styleClash.subLift.toFixed(2)}x (q = {pred.styleClash.subQ.toFixed(3)})
-                  </dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Historical Decision lift</dt>
-                  <dd className="num">
-                    {pred.styleClash.decLift.toFixed(2)}x (q = {pred.styleClash.decQ.toFixed(3)})
-                  </dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Head-to-head rematch history</dt>
-                  <dd className="num">
-                    {pred.rematchHistory.count === 0
-                      ? "First meeting"
-                      : `${pred.rematchHistory.count} prior (${pred.rematchHistory.previousFinishes.join(", ")})`}
-                  </dd>
-                </div>
-              </dl>
-            ) : null}
-          </div>
-
-          <div className="row-between">
-            <Link href={`/fighters?u=${fA.u}`} prefetch={true} className="btn btn-secondary btn-compact">
-              Inspect {fA.name}
-            </Link>
-            <Link href={`/fighters?u=${fB.u}`} prefetch={true} className="btn btn-secondary btn-compact">
-              Inspect {fB.name}
-            </Link>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -10,11 +10,11 @@ import {
   loadFullRoster,
   setCachedFighterDetail,
 } from "@/lib/rosterClient";
+import { usePrefs } from "./PreferencesProvider";
 import { EgoNetworkSvg } from "./EgoNetworkSvg";
+import { FighterRadarSvg } from "./FighterRadarSvg";
+import { EmbeddingMapCanvas } from "./EmbeddingMapCanvas";
 import { StyleClashMatrix, type StyleClashRow } from "./StyleClashMatrix";
-import { AblationChart, type AblationRow } from "./AblationChart";
-import { HgtAttentionChart, type HgtAttentionRow } from "./HgtAttentionChart";
-import { ColdStartChart, type ColdStartRow } from "./ColdStartChart";
 
 export interface RosterItem {
   u: number;
@@ -29,59 +29,55 @@ export interface RosterItem {
   pr_vuln: number;
 }
 
-export interface AnalyticsProps {
+export interface StyleProfileRow {
+  style_id: number;
+  style_name: string;
+  n_fighters_final: number;
+  z_sig_pm: number;
+  z_td_pm: number;
+  z_sub_pm: number;
+  z_kd_pm: number;
+  z_ctrl_share: number;
+  z_ko_win_rate: number;
+  z_sub_win_rate: number;
+  z_dec_win_rate: number;
+}
+
+export interface ExplorerBundle {
   styleNames: string[];
   divisions: string[];
   networkStats: Array<{ measure: string; value: number }>;
   styleClash: StyleClashRow[];
-  ablation: AblationRow[];
-  hgtAttention: HgtAttentionRow[];
-  coldStart: ColdStartRow[];
-  staticVsWf: Array<{
-    protocol: string;
-    model: string;
-    n_test: number;
-    macro_f1: number;
-    ROC_AUC: number;
-    bal_NLL: number;
-    ECE: number;
-  }>;
-  ragBenchmark: Array<{
-    retriever: string;
-    dim: number;
-    hit_at_1: number;
-    hit_at_5: number;
-    mrr_at_5: number;
-    en_hit_at_5: number;
-    id_hit_at_5: number;
-    mean_latency_ms: number;
-  }>;
+  styleProfiles: StyleProfileRow[];
 }
 
-const PAGE_SIZE = 18;
+const PAGE_SIZE = 16;
 
 export function FighterExplorer({
   initialRoster,
   totalCount,
   initialDetail,
-  analytics,
+  bundle,
 }: {
   initialRoster: RosterItem[];
   totalCount: number;
   initialDetail: FighterDetailResponse;
-  analytics: AnalyticsProps;
+  bundle: ExplorerBundle;
 }) {
+  const { t } = usePrefs();
   const searchParams = useSearchParams();
   const [roster, setRoster] = useState<RosterItem[]>(
     () => getCachedRoster() ?? initialRoster
   );
-  const [tab, setTab] = useState<"roster" | "lab">("roster");
+  const [tab, setTab] = useState<"roster" | "map" | "clash">("roster");
   const [search, setSearch] = useState("");
   const [divFilter, setDivFilter] = useState("ALL");
   const [styleFilter, setStyleFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState<"pr_dom" | "pr_vuln" | "n_fights" | "win_rate">("pr_dom");
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<FighterDetailResponse>(initialDetail);
+  const [compareDetail, setCompareDetail] = useState<FighterDetailResponse | null>(null);
+  const [compareMode, setCompareMode] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const appliedParamRef = useRef(false);
 
@@ -96,22 +92,29 @@ export function FighterExplorer({
     };
   }, [initialDetail]);
 
-  async function selectFighter(u: number) {
+  async function fetchFighter(u: number): Promise<FighterDetailResponse | null> {
     const cached = getCachedFighterDetail(u);
-    if (cached) {
-      setDetail(cached);
-      return;
-    }
+    if (cached) return cached;
+    const res = await fetch(`/api/fighter?u=${u}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as FighterDetailResponse;
+    setCachedFighterDetail(u, data);
+    return data;
+  }
+
+  async function selectFighter(u: number) {
     setLoadingDetail(true);
     try {
-      const res = await fetch(`/api/fighter?u=${u}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as FighterDetailResponse;
-      setCachedFighterDetail(u, data);
-      setDetail(data);
+      const data = await fetchFighter(u);
+      if (data) setDetail(data);
     } finally {
       setLoadingDetail(false);
     }
+  }
+
+  async function selectCompare(u: number) {
+    const data = await fetchFighter(u);
+    if (data) setCompareDetail(data);
   }
 
   useEffect(() => {
@@ -150,345 +153,395 @@ export function FighterExplorer({
       : filtered.length;
 
   return (
-    <div className="stack-lg">
-      <div className="tab-row" role="tablist" aria-label="Explorer views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "roster"}
-          className="tab-btn"
-          onClick={() => setTab("roster")}
-        >
-          Fighter roster
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "lab"}
-          className="tab-btn"
-          onClick={() => setTab("lab")}
-        >
-          Graph and model lab
-        </button>
-      </div>
+    <div className="panel-enter">
+      <section className="page-head">
+        <div className="container stack-sm">
+          <h1 className="page-title">{t.fighters.title}</h1>
+          <p className="section-intro">{t.fighters.intro}</p>
+        </div>
+      </section>
 
-      {tab === "roster" ? (
-        <div className="stack-lg">
-          <div className="filter-bar">
-            <div>
-              <label htmlFor="roster-search" className="field-label">
-                Search fighter
-              </label>
-              <input
-                id="roster-search"
-                type="text"
-                className="field-input"
-                placeholder="Type a fighter name…"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(0);
+      <section className="page-section">
+        <div className="container stack-lg">
+          <div className="tab-row" role="tablist" aria-label="Knowledge graph views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "roster"}
+              className="tab-btn"
+              onClick={() => setTab("roster")}
+            >
+              {t.fighters.tabRoster}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "map"}
+              className="tab-btn"
+              onClick={() => setTab("map")}
+            >
+              {t.fighters.tabMap}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "clash"}
+              className="tab-btn"
+              onClick={() => setTab("clash")}
+            >
+              {t.fighters.tabClash}
+            </button>
+          </div>
+
+          {tab === "roster" ? (
+            <div className="stack-lg panel-enter">
+              <div className="filter-bar">
+                <div>
+                  <label htmlFor="roster-search" className="field-label">
+                    {t.common.searchFighter}
+                  </label>
+                  <input
+                    id="roster-search"
+                    type="text"
+                    className="field-input"
+                    placeholder={t.common.searchPlaceholder}
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(0);
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="roster-div" className="field-label">
+                    {t.common.division}
+                  </label>
+                  <select
+                    id="roster-div"
+                    className="field-select"
+                    value={divFilter}
+                    onChange={(e) => {
+                      setDivFilter(e.target.value);
+                      setPage(0);
+                    }}
+                  >
+                    <option value="ALL">{t.common.allDivisions}</option>
+                    {bundle.divisions.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="roster-style" className="field-label">
+                    GMM style
+                  </label>
+                  <select
+                    id="roster-style"
+                    className="field-select"
+                    value={styleFilter}
+                    onChange={(e) => {
+                      setStyleFilter(e.target.value);
+                      setPage(0);
+                    }}
+                  >
+                    <option value="ALL">{t.common.allStyles}</option>
+                    {bundle.styleNames.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="roster-sort" className="field-label">
+                    {t.fighters.sortLabel}
+                  </label>
+                  <select
+                    id="roster-sort"
+                    className="field-select"
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value as "pr_dom" | "pr_vuln" | "n_fights" | "win_rate");
+                      setPage(0);
+                    }}
+                  >
+                    <option value="pr_dom">{t.fighters.sortDom}</option>
+                    <option value="pr_vuln">{t.fighters.sortVuln}</option>
+                    <option value="n_fights">{t.fighters.sortBouts}</option>
+                    <option value="win_rate">{t.fighters.sortWin}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="split-2">
+                <div className="sheet stack-md">
+                  <div className="row-between">
+                    <h2 className="sub-title">{t.fighters.rosterTitle}</h2>
+                    <span className="muted-text num">
+                      {displayedCount.toLocaleString("en-US")} {t.fighters.matchingSuffix}
+                    </span>
+                  </div>
+
+                  <div className="data-table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>{t.common.fighter}</th>
+                          <th>{t.common.division}</th>
+                          <th className="num">{t.common.bouts}</th>
+                          <th className="num">{t.common.winRate}</th>
+                          <th className="num">Dom. PR</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleRows.map((row) => (
+                          <tr
+                            key={row.u}
+                            className="roster-row"
+                            aria-selected={row.u === f.u}
+                            onClick={() => void selectFighter(row.u)}
+                          >
+                            <td>{row.name}</td>
+                            <td className="muted-text">{row.div}</td>
+                            <td className="num">{row.n_fights}</td>
+                            <td className="num">{(row.win_rate * 100).toFixed(1)}%</td>
+                            <td className="num">{row.pr_dom.toFixed(5)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="pagination-row">
+                    <span className="muted-text num">
+                      {t.common.pageOf} {safePage + 1} / {pageCount}
+                    </span>
+                    <div className="row-gap">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        disabled={safePage === 0}
+                        onClick={() => setPage((p) => Math.max(0, p - 1))}
+                      >
+                        {t.common.previous}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        disabled={safePage >= pageCount - 1}
+                        onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                      >
+                        {t.common.next}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <aside className="sheet sticky-col stack-md" aria-live="polite">
+                  <div className="row-between rule-bottom">
+                    <div className="stack-xs">
+                      <span className="muted-text">
+                        {f.div} ({f.stance}) {loadingDetail ? t.common.loading : ""}
+                      </span>
+                      <h2 className="fighter-heading">{f.name}</h2>
+                    </div>
+                    <span className="badge badge-neutral num">
+                      {detail.totalWins}W / {detail.totalLosses}L
+                    </span>
+                  </div>
+
+                  <dl className="fact-list">
+                    <div className="fact-item">
+                      <dt>Dominance PageRank</dt>
+                      <dd className="num">{f.pr_dom.toFixed(5)}</dd>
+                    </div>
+                    <div className="fact-item">
+                      <dt>Vulnerability PageRank</dt>
+                      <dd className="num">{f.pr_vuln.toFixed(5)}</dd>
+                    </div>
+                    <div className="fact-item">
+                      <dt>Height / Reach</dt>
+                      <dd className="num">{f.hgt.toFixed(0)} cm / {f.rch.toFixed(0)} cm</dd>
+                    </div>
+                    <div className="fact-item">
+                      <dt>KO / SUB / DEC wins</dt>
+                      <dd className="num">{detail.koWins} / {detail.subWins} / {detail.decWins}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="rule-top stack-sm">
+                    <div className="row-between">
+                      <h3 className="sub-title">{t.fighters.radarTitle}</h3>
+                      <button
+                        type="button"
+                        className="chip chip-btn"
+                        aria-pressed={compareMode}
+                        onClick={() => {
+                          const next = !compareMode;
+                          setCompareMode(next);
+                          if (next && !compareDetail) {
+                            void selectCompare(topOpponent);
+                          }
+                        }}
+                      >
+                        {t.fighters.compareToggle}
+                      </button>
+                    </div>
+                    {compareMode ? (
+                      <div>
+                        <label htmlFor="compare-select" className="field-label">
+                          {t.fighters.comparePick}
+                        </label>
+                        <select
+                          id="compare-select"
+                          className="field-select"
+                          value={compareDetail?.fighter.u ?? topOpponent}
+                          onChange={(e) => void selectCompare(Number(e.target.value))}
+                        >
+                          {roster.slice(0, 80).map((item) => (
+                            <option key={item.u} value={item.u}>
+                              {item.name} ({item.div})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+                    <FighterRadarSvg
+                      primary={f}
+                      secondary={compareMode ? compareDetail?.fighter : null}
+                    />
+                  </div>
+
+                  <div className="rule-top stack-sm">
+                    <h3 className="sub-title">{t.fighters.gmmTitle}</h3>
+                    <div className="style-bar-grid">
+                      {bundle.styleNames.map((name, idx) => {
+                        const pct = (f.gam[idx] ?? 0) * 100;
+                        return (
+                          <div key={name} className="style-bar-row">
+                            <span className="muted-text">{name}</span>
+                            <div className="style-bar-track">
+                              <div className="style-bar-fill" style={{ width: `${pct.toFixed(1)}%` }} />
+                            </div>
+                            <span className="num" style={{ textAlign: "right" }}>
+                              {pct.toFixed(1)}%
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="rule-top stack-sm">
+                    <h3 className="sub-title">{t.fighters.egoTitle}</h3>
+                    <EgoNetworkSvg
+                      fighter={f}
+                      neighbors={detail.neighbors}
+                      onSelectOpponent={(u) => void selectFighter(u)}
+                    />
+                  </div>
+
+                  <div className="rule-top row-between">
+                    <Link
+                      href={`/scout?a=${f.u}&b=${compareMode && compareDetail ? compareDetail.fighter.u : topOpponent}`}
+                      prefetch={true}
+                      className="btn btn-primary btn-compact"
+                    >
+                      {t.fighters.openScout}
+                    </Link>
+                    <Link
+                      href={`/assistant?q=${encodeURIComponent(
+                        `Explain ${f.name}'s fighting style, UFC record, and Dominance PageRank.`
+                      )}`}
+                      prefetch={true}
+                      className="btn btn-secondary btn-compact"
+                    >
+                      {t.fighters.askRag}
+                    </Link>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          ) : tab === "map" ? (
+            <div className="panel-enter">
+              <EmbeddingMapCanvas
+                onSelectFighter={(u) => {
+                  setTab("roster");
+                  void selectFighter(u);
                 }}
               />
             </div>
-
-            <div>
-              <label htmlFor="roster-div" className="field-label">
-                Division
-              </label>
-              <select
-                id="roster-div"
-                className="field-select"
-                value={divFilter}
-                onChange={(e) => {
-                  setDivFilter(e.target.value);
-                  setPage(0);
-                }}
-              >
-                <option value="ALL">All 14 divisions</option>
-                {analytics.divisions.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="roster-style" className="field-label">
-                GMM fighting style
-              </label>
-              <select
-                id="roster-style"
-                className="field-select"
-                value={styleFilter}
-                onChange={(e) => {
-                  setStyleFilter(e.target.value);
-                  setPage(0);
-                }}
-              >
-                <option value="ALL">All 6 styles</option>
-                {analytics.styleNames.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="roster-sort" className="field-label">
-                Sort by
-              </label>
-              <select
-                id="roster-sort"
-                className="field-select"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value as "pr_dom" | "pr_vuln" | "n_fights" | "win_rate");
-                  setPage(0);
-                }}
-              >
-                <option value="pr_dom">Dominance PageRank</option>
-                <option value="pr_vuln">Vulnerability PageRank</option>
-                <option value="n_fights">UFC decisive bouts</option>
-                <option value="win_rate">UFC win rate</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="split-2">
-            <div className="sheet stack-md">
-              <div className="row-between">
-                <h2 className="sub-title">UFC Fighter Nodes</h2>
-                <span className="muted-text num">{displayedCount.toLocaleString("en-US")} matching fighters</span>
+          ) : (
+            <div className="stack-lg panel-enter">
+              <div className="sheet stack-md">
+                <div>
+                  <h2 className="sub-title">{t.fighters.clashTitle}</h2>
+                  <p className="muted-text">{t.fighters.clashIntro}</p>
+                </div>
+                <StyleClashMatrix rows={bundle.styleClash} />
               </div>
 
-              <div className="data-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Fighter</th>
-                      <th>Division</th>
-                      <th className="num">Bouts</th>
-                      <th className="num">Win rate</th>
-                      <th className="num">Dom. PR</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRows.map((row) => (
-                      <tr
-                        key={row.u}
-                        className="roster-row"
-                        aria-selected={row.u === f.u}
-                        onClick={() => void selectFighter(row.u)}
-                      >
-                        <td>{row.name}</td>
-                        <td className="muted-text">{row.div}</td>
-                        <td className="num">{row.n_fights}</td>
-                        <td className="num">{(row.win_rate * 100).toFixed(1)}%</td>
-                        <td className="num">{row.pr_dom.toFixed(5)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="pagination-row">
-                <span className="muted-text num">
-                  Page {safePage + 1} of {pageCount}
-                </span>
-                <div className="row-between" style={{ gap: "var(--space-xs)" }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    disabled={safePage === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    disabled={safePage >= pageCount - 1}
-                    onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                  >
-                    Next
-                  </button>
+              <div className="stack-md">
+                <div>
+                  <h2 className="sub-title">{t.fighters.archetypeTitle}</h2>
+                  <p className="muted-text">{t.fighters.archetypeIntro}</p>
                 </div>
-              </div>
-            </div>
-
-            <div className="sheet stack-md" aria-live="polite">
-              <div className="row-between rule-bottom">
-                <div className="stack-sm" style={{ gap: "var(--space-3xs)" }}>
-                  <span className="muted-text">
-                    {f.div} ({f.stance}) {loadingDetail ? "loading…" : ""}
-                  </span>
-                  <h2 className="fighter-heading">{f.name}</h2>
-                </div>
-                <span className="badge badge-neutral num">
-                  {detail.totalWins}W / {detail.totalLosses}L
-                </span>
-              </div>
-
-              <dl className="fact-list">
-                <div className="fact-item">
-                  <dt>Dominance PageRank</dt>
-                  <dd className="num">{f.pr_dom.toFixed(5)}</dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Vulnerability PageRank</dt>
-                  <dd className="num">{f.pr_vuln.toFixed(5)}</dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Height / Reach</dt>
-                  <dd className="num">
-                    {f.hgt.toFixed(0)} cm / {f.rch.toFixed(0)} cm
-                  </dd>
-                </div>
-                <div className="fact-item">
-                  <dt>Wins by KO / SUB / DEC</dt>
-                  <dd className="num">
-                    {detail.koWins} / {detail.subWins} / {detail.decWins}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="rule-top stack-sm">
-                <h3 className="sub-title">GMM soft style membership</h3>
-                <div className="style-bar-grid">
-                  {analytics.styleNames.map((name, idx) => {
-                    const pct = (f.gam[idx] ?? 0) * 100;
-                    return (
-                      <div key={name} className="style-bar-row">
-                        <span className="muted-text">{name}</span>
-                        <div className="style-bar-track">
-                          <div className="style-bar-fill" style={{ width: `${pct.toFixed(1)}%` }} />
-                        </div>
-                        <span className="num" style={{ textAlign: "right" }}>
-                          {pct.toFixed(1)}%
+                <div className="grid-3">
+                  {bundle.styleProfiles.map((sp) => (
+                    <div key={sp.style_id} className="sheet stack-sm">
+                      <div className="row-between">
+                        <span className="badge badge-neutral num">n = {sp.n_fighters_final}</span>
+                        <span className="num muted-text" style={{ fontSize: "var(--text-xs)" }}>
+                          S{sp.style_id}
                         </span>
                       </div>
-                    );
-                  })}
+                      <strong style={{ fontSize: "var(--text-sm)" }}>{sp.style_name}</strong>
+                      <dl className="fact-list">
+                        <div className="fact-item">
+                          <dt>z Sig. strike / m</dt>
+                          <dd className="num">{sp.z_sig_pm >= 0 ? "+" : ""}{sp.z_sig_pm.toFixed(2)}</dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>z Takedowns</dt>
+                          <dd className="num">{sp.z_td_pm >= 0 ? "+" : ""}{sp.z_td_pm.toFixed(2)}</dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>z Sub attempts</dt>
+                          <dd className="num">{sp.z_sub_pm >= 0 ? "+" : ""}{sp.z_sub_pm.toFixed(2)}</dd>
+                        </div>
+                        <div className="fact-item">
+                          <dt>z Control share</dt>
+                          <dd className="num">{sp.z_ctrl_share >= 0 ? "+" : ""}{sp.z_ctrl_share.toFixed(2)}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="rule-top stack-sm">
-                <h3 className="sub-title">Directed fight ego-network</h3>
-                <EgoNetworkSvg
-                  fighter={f}
-                  neighbors={detail.neighbors}
-                  onSelectOpponent={(u) => void selectFighter(u)}
-                />
-              </div>
-
-              <div className="rule-top row-between">
-                <Link
-                  href={`/scout?a=${f.u}&b=${topOpponent}`}
-                  prefetch={true}
-                  className="btn btn-primary btn-compact"
-                >
-                  Open in Tactical Scout
-                </Link>
-                <Link
-                  href={`/assistant?q=${encodeURIComponent(
-                    `Explain ${f.name}'s fighting style, UFC record, and Dominance PageRank.`
-                  )}`}
-                  prefetch={true}
-                  className="btn btn-secondary btn-compact"
-                >
-                  Ask RAG Assistant
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="stack-lg">
-          <div className="split-equal">
-            <div className="sheet stack-md">
-              <h2 className="sub-title">Knowledge graph topology</h2>
-              <p className="muted-text">
-                12 directed relations (6 base plus 6 explicit reverse) spanning modern UFC bouts from 2000 to 2026.
-              </p>
-              <div className="data-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Graph measure</th>
-                      <th className="num">Value</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analytics.networkStats.map((row) => (
-                      <tr key={row.measure}>
-                        <td>{row.measure}</td>
-                        <td className="num">
-                          {Number.isInteger(row.value) ? row.value.toLocaleString("en-US") : row.value.toFixed(4)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="sheet stack-md">
-              <h2 className="sub-title">HGT relation attention lift</h2>
-              <p className="muted-text">
-                Attention share divided by structural edge share. Attribute relations (style, division, stance) exceed uniform 1.0x weight.
-              </p>
-              <HgtAttentionChart rows={analytics.hgtAttention} />
-            </div>
-          </div>
-
-          <div className="sheet stack-md">
-            <h2 className="sub-title">Style-clash permutation matrix</h2>
-            <p className="muted-text">
-              Division-stratified permutation tests across 21 unordered GMM style pairs and 3 finish outcomes (63 tests, BH-FDR corrected).
-            </p>
-            <StyleClashMatrix rows={analytics.styleClash} />
-          </div>
-
-          <div className="split-equal">
-            <div className="sheet stack-md">
-              <h2 className="sub-title">Systematic ablations (A0 to A16)</h2>
-              <p className="muted-text">
-                Removing the graph (A1), reverse edges (A5), asymmetric head (A8), or Jumping Knowledge (A16) degrades test Macro-F1 by 0.011 to 0.014.
-              </p>
-              <AblationChart rows={analytics.ablation} />
-            </div>
-
-            <div className="sheet stack-md">
-              <h2 className="sub-title">Cold-start and experience tiers</h2>
-              <p className="muted-text">
-                HGT leads debut bouts (0.4545 Macro-F1 vs XGBoost 0.4283), while all three GNNs beat XGBoost on low-experience 1 to 3 fight tiers.
-              </p>
-              <ColdStartChart rows={analytics.coldStart} />
-
-              <div className="rule-top stack-sm">
-                <h3 className="sub-title">Static vs yearly walk-forward (2024 to 2026)</h3>
+              <div className="sheet stack-md">
+                <div>
+                  <h2 className="sub-title">{t.fighters.topologyTitle}</h2>
+                  <p className="muted-text">{t.fighters.topologyIntro}</p>
+                </div>
                 <div className="data-table-wrap">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Protocol</th>
-                        <th>Model</th>
-                        <th className="num">Macro-F1</th>
-                        <th className="num">Bal NLL</th>
-                        <th className="num">ECE</th>
+                        <th>Graph measure</th>
+                        <th className="num">{t.common.value}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {analytics.staticVsWf.map((row) => (
-                        <tr key={`${row.protocol}-${row.model}`}>
-                          <td>{row.protocol}</td>
-                          <td>{row.model}</td>
-                          <td className="num">{row.macro_f1.toFixed(4)}</td>
-                          <td className="num">{row.bal_NLL.toFixed(4)}</td>
-                          <td className="num">{row.ECE.toFixed(4)}</td>
+                      {bundle.networkStats.map((row) => (
+                        <tr key={row.measure}>
+                          <td>{row.measure}</td>
+                          <td className="num">
+                            {Number.isInteger(row.value)
+                              ? row.value.toLocaleString("en-US")
+                              : row.value.toFixed(4)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -496,49 +549,9 @@ export function FighterExplorer({
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="sheet stack-md">
-            <h2 className="sub-title">Phase 4A Graph-RAG retrieval benchmark</h2>
-            <p className="muted-text">
-              Evaluated on 24 bilingual queries (12 English, 12 Indonesian) spanning 2,677 knowledge chunks. Quantized int8 export achieves 4.00 MB with zero Hit@5 or MRR drop.
-            </p>
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Retriever</th>
-                    <th className="num">Dim</th>
-                    <th className="num">Hit@1</th>
-                    <th className="num">Hit@5</th>
-                    <th className="num">MRR@5</th>
-                    <th className="num">EN Hit@5</th>
-                    <th className="num">ID Hit@5</th>
-                    <th className="num">Latency (ms)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {analytics.ragBenchmark.map((row) => (
-                    <tr
-                      key={row.retriever}
-                      className={row.hit_at_5 >= 0.999 ? "row-highlight" : undefined}
-                    >
-                      <td>{row.retriever}</td>
-                      <td className="num">{row.dim}</td>
-                      <td className="num">{row.hit_at_1.toFixed(4)}</td>
-                      <td className="num">{row.hit_at_5.toFixed(4)}</td>
-                      <td className="num">{row.mrr_at_5.toFixed(4)}</td>
-                      <td className="num">{row.en_hit_at_5.toFixed(4)}</td>
-                      <td className="num">{row.id_hit_at_5.toFixed(4)}</td>
-                      <td className="num">{row.mean_latency_ms.toFixed(1)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          )}
         </div>
-      )}
+      </section>
     </div>
   );
 }

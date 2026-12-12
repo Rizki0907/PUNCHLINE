@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Antonio, Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { PreferencesProvider } from "@/components/PreferencesProvider";
+import { LaunchCurtain } from "@/components/LaunchCurtain";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
@@ -31,6 +33,8 @@ export const metadata: Metadata = {
     "Temporal heterogeneous knowledge graph and GNN benchmark predicting UFC KO/TKO, Submission, and Decision probabilities with exact fighter-order symmetry.",
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var th=localStorage.getItem('punchline_theme');if(th==='dark'||th==='light'){document.documentElement.dataset.theme=th;}var lg=localStorage.getItem('punchline_lang');if(lg==='id'||lg==='en'){document.documentElement.lang=lg;}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -38,10 +42,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${antonio.variable} ${hanken.variable} ${ibmMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning>
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        <PreferencesProvider>
+          <LaunchCurtain />
+          <SiteHeader />
+          <main>{children}</main>
+          <SiteFooter />
+        </PreferencesProvider>
       </body>
     </html>
   );

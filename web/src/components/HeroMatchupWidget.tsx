@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { MatchupPrediction } from "@/lib/types";
 import { getCachedPrediction, setCachedPrediction } from "@/lib/rosterClient";
+import { usePrefs } from "./PreferencesProvider";
 import { ProbBar } from "./ProbBar";
 
 export interface MarqueePreset {
@@ -35,6 +36,7 @@ export function HeroMatchupWidget({
   presets: MarqueePreset[];
   presetPredictions?: Record<string, MatchupPrediction>;
 }) {
+  const { t } = usePrefs();
   const [pred, setPred] = useState<MatchupPrediction>(initialPrediction);
   const [swapped, setSwapped] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -56,7 +58,12 @@ export function HeroMatchupWidget({
     }
   }, [initialPrediction, presets, presetPredictions]);
 
-  async function verifySwapServer(nextA: number, nextB: number, divId: number, prev: MatchupPrediction) {
+  async function verifySwapServer(
+    nextA: number,
+    nextB: number,
+    divId: number,
+    prev: MatchupPrediction
+  ) {
     try {
       const res = await fetch("/api/predict", {
         method: "POST",
@@ -79,8 +86,7 @@ export function HeroMatchupWidget({
 
   function handleSwap() {
     const prev = pred;
-    const nextSwapped = !swapped;
-    setSwapped(nextSwapped);
+    setSwapped((s) => !s);
     setSwapDelta(0);
     setPred({
       ...prev,
@@ -94,7 +100,8 @@ export function HeroMatchupWidget({
     setSwapped(false);
     setSwapDelta(null);
 
-    const instant = presetPredictions[p.label] ?? getCachedPrediction(p.uA, p.uB, p.divId, DEFAULT_CTX);
+    const instant =
+      presetPredictions[p.label] ?? getCachedPrediction(p.uA, p.uB, p.divId, DEFAULT_CTX);
     if (instant) {
       setPred(instant);
       return;
@@ -120,17 +127,21 @@ export function HeroMatchupWidget({
   const ge = pred.models.graphEnsemble;
 
   return (
-    <div className="sheet stack-md" aria-live="polite">
+    <div className="sheet sheet-focal stack-md" aria-live="polite">
       <div className="row-between rule-bottom">
-        <div className="stack-sm" style={{ gap: "var(--space-3xs)" }}>
-          <span className="muted-text">Live symmetric forecast ({pred.division}, 5-round main event)</span>
+        <div className="stack-xs">
+          <span className="muted-text">
+            {t.home.liveLabel} ({pred.division}, {t.scout.ctxMain})
+          </span>
           <div className="matchup-names">
             <span className="fighter-heading">{pred.fighterA.name}</span>
-            <span className="vs-tag">vs</span>
+            <span className="vs-tag">{t.common.vs}</span>
             <span className="fighter-heading">{pred.fighterB.name}</span>
           </div>
         </div>
-        <span className={callBadgeClass(ms.call)}>Call: {ms.call}</span>
+        <span className={callBadgeClass(ms.call)}>
+          {t.common.call}: {ms.call}
+        </span>
       </div>
 
       <div className="stack-sm">
@@ -139,27 +150,27 @@ export function HeroMatchupWidget({
       </div>
 
       <div className="row-between rule-top">
-        <div className="row-between" style={{ gap: "var(--space-xs)" }}>
+        <div className="row-gap">
           <span className="badge badge-pass num">
-            Symmetry error {(swapDelta ?? pred.symmetryError).toExponential(2)}
+            {t.common.symmetryError} {(swapDelta ?? pred.symmetryError).toExponential(2)}
           </span>
-          {swapped ? <span className="badge badge-neutral">Order swapped (B vs A)</span> : null}
+          {swapped ? <span className="badge badge-neutral">{t.common.orderSwapped}</span> : null}
         </div>
-        <div className="row-between" style={{ gap: "var(--space-xs)" }}>
+        <div className="row-gap">
           <button
             type="button"
             className="btn btn-secondary btn-compact"
             onClick={handleSwap}
             disabled={loading}
           >
-            {loading ? "Computing…" : "Swap A and B"}
+            {loading ? t.common.computing : t.common.swapAB}
           </button>
           <Link
             href={`/scout?a=${pred.fighterA.u}&b=${pred.fighterB.u}`}
             prefetch={true}
             className="btn btn-primary btn-compact"
           >
-            Full breakdown
+            {t.common.fullBreakdown}
           </Link>
         </div>
       </div>

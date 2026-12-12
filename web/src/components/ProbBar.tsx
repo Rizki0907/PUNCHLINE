@@ -1,4 +1,7 @@
+"use client";
+
 import type { ProbTriple } from "@/lib/types";
+import { usePrefs } from "./PreferencesProvider";
 
 export function ProbBar({
   probs,
@@ -9,12 +12,13 @@ export function ProbBar({
   label?: string;
   showLegend?: boolean;
 }) {
+  const { t } = usePrefs();
   const koPct = (probs.ko * 100).toFixed(1);
   const subPct = (probs.sub * 100).toFixed(1);
   const decPct = (probs.dec * 100).toFixed(1);
 
   return (
-    <div className="stack-sm">
+    <div className="stack-xs">
       {label ? (
         <div className="row-between">
           <span style={{ fontWeight: 600, fontSize: "var(--text-sm)" }}>{label}</span>
@@ -29,7 +33,7 @@ export function ProbBar({
           gridTemplateColumns: `${Math.max(probs.ko, 0.005)}fr ${Math.max(probs.sub, 0.005)}fr ${Math.max(probs.dec, 0.005)}fr`,
         }}
         role="img"
-        aria-label={`KO/TKO ${koPct} percent, Submission ${subPct} percent, Decision ${decPct} percent`}
+        aria-label={`${t.common.ko} ${koPct}%, ${t.common.sub} ${subPct}%, ${t.common.dec} ${decPct}%`}
       >
         <div className="prob-seg-ko" />
         <div className="prob-seg-sub" />
@@ -39,17 +43,17 @@ export function ProbBar({
         <div className="prob-legend">
           <span className="legend-item">
             <span className="swatch swatch-ko" />
-            <span>KO/TKO</span>
+            <span>{t.common.ko}</span>
             <span className="num">{koPct}%</span>
           </span>
           <span className="legend-item">
             <span className="swatch swatch-sub" />
-            <span>Submission</span>
+            <span>{t.common.sub}</span>
             <span className="num">{subPct}%</span>
           </span>
           <span className="legend-item">
             <span className="swatch swatch-dec" />
-            <span>Decision</span>
+            <span>{t.common.dec}</span>
             <span className="num">{decPct}%</span>
           </span>
         </div>

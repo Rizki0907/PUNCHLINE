@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import analyticsRaw from "@/data/analytics_bundle.json";
+import scienceRaw from "@/data/science_bundle.json";
 import { getCatalog } from "@/lib/catalog";
 import { buildFighterDetail } from "@/lib/fighterDetail";
 import {
   FighterExplorer,
-  type AnalyticsProps,
+  type ExplorerBundle,
   type RosterItem,
+  type StyleProfileRow,
 } from "@/components/FighterExplorer";
+import type { StyleClashRow } from "@/components/StyleClashMatrix";
 
 export const metadata = {
-  title: "Fighter Explorer | PUNCHLINE",
+  title: "Knowledge Graph Explorer | PUNCHLINE",
   description:
-    "Browse 2,615 UFC fighter nodes, directed fight ego-networks, GMM fighting styles, HGT relation attention, and ablations.",
+    "Explore 2,615 UFC fighter nodes, 6-axis tactical radars, directed ego-networks, 2D GNN embedding space (1,833 nodes), and GMM style-clash matrices.",
 };
 
 export default function FightersPage() {
@@ -33,51 +36,30 @@ export default function FightersPage() {
     pr_vuln: f.pr_vuln,
   }));
 
-  const raw = analyticsRaw as unknown as {
-    network_stats: AnalyticsProps["networkStats"];
-    style_clash: AnalyticsProps["styleClash"];
-    ablation: AnalyticsProps["ablation"];
-    hgt_attention: AnalyticsProps["hgtAttention"];
-    cold_start: AnalyticsProps["coldStart"];
-    static_vs_wf: AnalyticsProps["staticVsWf"];
-    rag_benchmark: AnalyticsProps["ragBenchmark"];
+  const analytics = analyticsRaw as unknown as {
+    network_stats: Array<{ measure: string; value: number }>;
+    style_clash: StyleClashRow[];
+  };
+  const science = scienceRaw as unknown as {
+    style_profiles: StyleProfileRow[];
   };
 
-  const analytics: AnalyticsProps = {
+  const bundle: ExplorerBundle = {
     styleNames: catalog.styles,
     divisions: catalog.divisions,
-    networkStats: raw.network_stats,
-    styleClash: raw.style_clash,
-    ablation: raw.ablation,
-    hgtAttention: raw.hgt_attention,
-    coldStart: raw.cold_start,
-    staticVsWf: raw.static_vs_wf,
-    ragBenchmark: raw.rag_benchmark,
+    networkStats: analytics.network_stats,
+    styleClash: analytics.style_clash,
+    styleProfiles: science.style_profiles,
   };
 
   return (
-    <>
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">Fighter Explorer</h1>
-          <p className="section-intro">
-            Inspect Dominance and Vulnerability PageRank, six-cluster GMM soft fighting styles, directed fight ego-networks, and full graph-model evaluation tables.
-          </p>
-        </div>
-      </section>
-
-      <section className="page-section">
-        <div className="container">
-          <Suspense fallback={null}>
-            <FighterExplorer
-              initialRoster={initialRoster}
-              totalCount={catalog.fighters.length}
-              initialDetail={initialDetail}
-              analytics={analytics}
-            />
-          </Suspense>
-        </div>
-      </section>
-    </>
+    <Suspense fallback={null}>
+      <FighterExplorer
+        initialRoster={initialRoster}
+        totalCount={catalog.fighters.length}
+        initialDetail={initialDetail}
+        bundle={bundle}
+      />
+    </Suspense>
   );
 }

@@ -74,7 +74,7 @@ All models are benchmarked strictly apple-to-apple on the identical leak-free `6
 | `outputs/tables/` | 37 tidy CSV audit, benchmark, calibration, diversity, SHAP, Static vs Walk-Forward, ablation, attention, network, subgroup, robustness, Tactical Scout, and Graph-RAG benchmark tables |
 | `outputs/experiments/` | Isolated artifacts from per-member exploration tracks (`rizki/`, `alfin/`, `hesa/`, etc.) |
 | `artifacts/` | Final checkpoints & calibration/stacker metadata (`models/`), run logs (`logs/`), Grounded Graph-RAG KB (`rag_knowledge_base/`), and quantized `int8` RAG index (`rag_index/`) |
-| `web/` | Next.js 15 interactive web dashboard, live symmetric Tactical Scout (`/api/predict`), 2,615-fighter Ego-Network Explorer (`/api/fighter`), and bilingual Graph-RAG Assistant (`/api/chat`) ready for Vercel |
+| `web/` | Next.js 15 v2.0 Dual-Theme (Light/Dark) + Bilingual (EN/ID) platform: 6 static CDN routes (`/`, `/scout`, `/science`, `/fighters`, `/models`, `/assistant`), live symmetric 6-model `/api/predict`, 2,038-bout backtest, 1,833-node 2D GNN embedding canvas, and SSE-streaming Graph-RAG `/api/chat` |
 
 ## Setup
 
