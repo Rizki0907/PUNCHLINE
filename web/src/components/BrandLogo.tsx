@@ -15,10 +15,10 @@ export function BrandLogo({
   if (variant === "light") {
     return (
       <img
-        src="/brand/punchline-logo-light.webp"
+        src="/brand/punchline-logo-light.webp?v=2"
         alt="PUNCHLINE"
-        width={984}
-        height={183}
+        width={980}
+        height={186}
         className={`brand-logo-img ${sizeClass}`}
         decoding="async"
       />
@@ -28,9 +28,9 @@ export function BrandLogo({
   if (variant === "dark") {
     return (
       <img
-        src="/brand/punchline-logo-dark.webp"
+        src="/brand/punchline-logo-dark.webp?v=2"
         alt="PUNCHLINE"
-        width={981}
+        width={987}
         height={192}
         className={`brand-logo-img ${sizeClass}`}
         decoding="async"
@@ -41,17 +41,17 @@ export function BrandLogo({
   return (
     <span className="brand-logo-pair">
       <img
-        src="/brand/punchline-logo-light.webp"
+        src="/brand/punchline-logo-light.webp?v=2"
         alt="PUNCHLINE"
-        width={984}
-        height={183}
+        width={980}
+        height={186}
         className={`brand-logo-img brand-logo-light ${sizeClass}`}
         decoding="async"
       />
       <img
-        src="/brand/punchline-logo-dark.webp"
+        src="/brand/punchline-logo-dark.webp?v=2"
         alt="PUNCHLINE"
-        width={981}
+        width={987}
         height={192}
         className={`brand-logo-img brand-logo-dark ${sizeClass}`}
         decoding="async"
