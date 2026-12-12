@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/brand/punchline-banner-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="web/public/brand/punchline-banner-light.png" />
+    <img alt="PUNCHLINE" src="web/public/brand/punchline-banner-light.png" width="560" />
+  </picture>
+</p>
+
 # PUNCHLINE
 
 **A Temporal Heterogeneous Knowledge Graph + GNN Framework for Predicting MMA Fight Finish Methods (KO/TKO, Submission, Decision) and Analyzing Style Clashes.**

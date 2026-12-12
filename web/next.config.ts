@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/brand/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, s-maxage=2592000, immutable",
+          },
+        ],
+      },
     ];
   },
 };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { OctagonMark } from "./OctagonMark";
+import { BrandLogo } from "./BrandLogo";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
@@ -17,9 +17,8 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container nav-inner">
-        <Link href="/" className="brand-link" aria-label="PUNCHLINE home">
-          <OctagonMark size={30} />
-          <span className="wordmark">PUNCHLINE</span>
+        <Link href="/" prefetch={true} className="brand-link" aria-label="PUNCHLINE home">
+          <BrandLogo size="header" />
         </Link>
         <nav className="nav-links" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {

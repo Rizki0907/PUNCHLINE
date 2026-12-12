@@ -29,6 +29,40 @@
   flex-shrink: 0;
 }
 
+.brand-logo-pair {
+  display: inline-flex;
+  align-items: center;
+}
+
+.brand-logo-img {
+  width: auto;
+  display: block;
+}
+
+.brand-logo-header {
+  height: 34px;
+}
+
+.brand-logo-footer {
+  height: 28px;
+}
+
+.brand-logo-hero {
+  height: 52px;
+}
+
+.brand-logo-dark {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo-light {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo-dark {
+  display: block;
+}
+
 .wordmark {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -966,6 +1000,10 @@
 }
 
 @media (max-width: 40rem) {
+  .brand-logo-header {
+    height: 26px;
+  }
+
   .filter-bar,
   .fact-list {
     grid-template-columns: minmax(0, 1fr);

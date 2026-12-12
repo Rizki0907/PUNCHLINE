@@ -1,24 +1,23 @@
 import Link from "next/link";
-import { OctagonMark } from "./OctagonMark";
+import { BrandLogo } from "./BrandLogo";
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="stack-sm">
-          <div className="brand-link">
-            <OctagonMark size={24} />
-            <span className="wordmark">PUNCHLINE</span>
-          </div>
+          <Link href="/" prefetch={true} className="brand-link" aria-label="PUNCHLINE home">
+            <BrandLogo size="footer" />
+          </Link>
           <p className="muted-text">
             Academic Sport Science Graph ML project (Graf Sains Data, S1 Sains Data, FMIPA Universitas Negeri Surabaya, Class INT24). Finish-method probabilities are for research only, not betting advice.
           </p>
         </div>
         <div className="footer-meta">
           <div className="footer-links">
-            <Link href="/scout">Tactical Scout</Link>
-            <Link href="/fighters">Fighter Explorer</Link>
-            <Link href="/assistant">RAG Assistant</Link>
+            <Link href="/scout" prefetch={true}>Tactical Scout</Link>
+            <Link href="/fighters" prefetch={true}>Fighter Explorer</Link>
+            <Link href="/assistant" prefetch={true}>RAG Assistant</Link>
             <a
               href="https://github.com/Rizki0907/PUNCHLINE"
               target="_blank"
