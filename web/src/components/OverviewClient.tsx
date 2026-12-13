@@ -226,7 +226,7 @@ export function OverviewClient({
             <div className="sheet stack-md">
               <div className="row-between">
                 <h3 className="sub-title">{t.home.ontologyTitle}</h3>
-                <span className="badge badge-neutral num">4 nodes / 12 rels</span>
+                <span className="badge badge-neutral num">4 node types / 12 rels</span>
               </div>
 
               <svg
@@ -237,9 +237,12 @@ export function OverviewClient({
               >
                 <line x1="150" y1="62" x2="390" y2="62" stroke={activeRelGroup === "beat" ? "var(--color-ko)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "beat" ? 3 : 1.5} />
                 <line x1="390" y1="84" x2="150" y2="84" stroke={activeRelGroup === "lost" ? "var(--color-sub)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "lost" ? 3 : 1.5} strokeDasharray="5 3" />
-                <line x1="115" y1="100" x2="90" y2="148" stroke={activeRelGroup === "div" ? "var(--color-sub)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "div" ? 2.5 : 1.5} />
-                <line x1="145" y1="100" x2="270" y2="148" stroke={activeRelGroup === "stance" ? "var(--color-style-4)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "stance" ? 2.5 : 1.5} />
-                <line x1="395" y1="100" x2="450" y2="148" stroke={activeRelGroup === "style" ? "var(--color-ko)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "style" ? 2.5 : 1.5} />
+                <line x1="82" y1="100" x2="82" y2="144" stroke={activeRelGroup === "div" ? "var(--color-sub)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "div" ? 2.5 : 1.5} />
+                <line x1="406" y1="100" x2="128" y2="144" stroke={activeRelGroup === "div" ? "var(--color-sub)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "div" ? 2.5 : 1.5} opacity={activeRelGroup === "div" ? 1 : 0.65} />
+                <line x1="112" y1="100" x2="246" y2="144" stroke={activeRelGroup === "stance" ? "var(--color-style-4)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "stance" ? 2.5 : 1.5} />
+                <line x1="428" y1="100" x2="294" y2="144" stroke={activeRelGroup === "stance" ? "var(--color-style-4)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "stance" ? 2.5 : 1.5} />
+                <line x1="134" y1="100" x2="412" y2="144" stroke={activeRelGroup === "style" ? "var(--color-ko)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "style" ? 2.5 : 1.5} opacity={activeRelGroup === "style" ? 1 : 0.65} />
+                <line x1="458" y1="100" x2="458" y2="144" stroke={activeRelGroup === "style" ? "var(--color-ko)" : "var(--color-rule)"} strokeWidth={activeRelGroup === "style" ? 2.5 : 1.5} />
 
                 <text x="270" y="54" textAnchor="middle" fill="var(--color-ink-2)" fontSize="10" fontFamily="var(--font-outlier)">
                   beat_ko / beat_sub / beat_dec
