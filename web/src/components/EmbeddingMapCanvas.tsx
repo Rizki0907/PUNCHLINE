@@ -25,6 +25,15 @@ const STYLE_TOKENS = [
   "--color-style-5",
 ];
 
+const SHORT_STYLE_NAMES = [
+  "S0 Sub specialist",
+  "S1 KO power",
+  "S2 Control wrestler",
+  "S3 Point striker",
+  "S4 Volume striker",
+  "S5 Grinder DEC",
+];
+
 export function EmbeddingMapCanvas({
   onSelectFighter,
 }: {
@@ -256,7 +265,7 @@ export function EmbeddingMapCanvas({
           >
             <strong>{hovered.row[1]}</strong>
             <span className="muted-text">{bundle.divisions[hovered.row[2]]}</span>
-            <span>{bundle.styles[hovered.row[3]]}</span>
+            <span>{SHORT_STYLE_NAMES[hovered.row[3]] ?? bundle.styles[hovered.row[3]]}</span>
             <span className="num">
               {hovered.row[4]} bouts | WR {(hovered.row[5] * 100).toFixed(0)}% | PR {hovered.row[6].toFixed(5)}
             </span>
@@ -267,9 +276,9 @@ export function EmbeddingMapCanvas({
       {bundle && colorBy === "style" ? (
         <div className="prob-legend" style={{ fontSize: "var(--text-xs)" }}>
           {bundle.styles.map((s, idx) => (
-            <span key={s} className="legend-item">
+            <span key={s} className="legend-item" title={s}>
               <span className="swatch" style={{ background: `var(${STYLE_TOKENS[idx]})` }} />
-              <span>{s}</span>
+              <span>{SHORT_STYLE_NAMES[idx] ?? s}</span>
             </span>
           ))}
         </div>

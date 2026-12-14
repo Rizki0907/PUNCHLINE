@@ -128,6 +128,40 @@ export function HeroMatchupWidget({
 
   return (
     <div className="sheet sheet-focal stack-md" aria-live="polite">
+      <div
+        className="prompt-chips"
+        style={{
+          display: "flex",
+          flexWrap: "nowrap",
+          justifyContent: "space-between",
+          gap: "4px",
+          width: "100%",
+        }}
+      >
+        {presets.map((p) => {
+          const active =
+            (pred.fighterA.u === p.uA && pred.fighterB.u === p.uB) ||
+            (pred.fighterA.u === p.uB && pred.fighterB.u === p.uA);
+          return (
+            <button
+              key={p.label}
+              type="button"
+              className="chip chip-btn"
+              aria-pressed={active}
+              onClick={() => void handlePreset(p)}
+              disabled={loading}
+              style={{
+                whiteSpace: "nowrap",
+                fontSize: "0.6875rem",
+                padding: "3px 7px",
+              }}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="row-between rule-bottom">
         <div className="stack-xs">
           <span className="muted-text">
@@ -145,23 +179,55 @@ export function HeroMatchupWidget({
       </div>
 
       <div className="stack-sm">
-        <ProbBar probs={ms} label="Hybrid Meta-Stacker" showLegend />
-        <ProbBar probs={ge} label="Graph Ensemble (R-GCN, GraphSAGE, HGT)" />
+        <ProbBar
+          probs={ms}
+          label="Hybrid Meta-Stacker · ×1.04 / ×0.92 / ×1.08"
+          showLegend
+          hideSummary
+          multipliers={[1.04, 0.92, 1.08]}
+        />
+        <ProbBar
+          probs={ge}
+          label="Graph Ensemble (R-GCN, GraphSAGE, HGT) · ×0.96 / ×0.88 / ×1.12"
+          showLegend
+          hideSummary
+          multipliers={[0.96, 0.88, 1.12]}
+        />
       </div>
 
-      <div className="row-between rule-top">
-        <div className="row-gap">
-          <span className="badge badge-pass num">
+      <div
+        className="row-between rule-top"
+        style={{ flexWrap: "nowrap", gap: "6px" }}
+      >
+        <div
+          className="row-gap"
+          style={{ flexWrap: "nowrap", gap: "4px", minWidth: 0 }}
+        >
+          <span
+            className="badge badge-pass num"
+            style={{ fontSize: "0.6875rem", padding: "2px 6px", whiteSpace: "nowrap" }}
+          >
             {t.common.symmetryError} {(swapDelta ?? pred.symmetryError).toExponential(2)}
           </span>
-          {swapped ? <span className="badge badge-neutral">{t.common.orderSwapped}</span> : null}
+          {swapped ? (
+            <span
+              className="badge badge-neutral"
+              style={{ fontSize: "0.6875rem", padding: "2px 6px", whiteSpace: "nowrap" }}
+            >
+              {t.common.orderSwapped}
+            </span>
+          ) : null}
         </div>
-        <div className="row-gap">
+        <div
+          className="row-gap"
+          style={{ flexWrap: "nowrap", gap: "6px", flexShrink: 0 }}
+        >
           <button
             type="button"
             className="btn btn-secondary btn-compact"
             onClick={handleSwap}
             disabled={loading}
+            style={{ fontSize: "0.75rem", padding: "5px 10px", whiteSpace: "nowrap" }}
           >
             {loading ? t.common.computing : t.common.swapAB}
           </button>
@@ -169,30 +235,11 @@ export function HeroMatchupWidget({
             href={`/scout?a=${pred.fighterA.u}&b=${pred.fighterB.u}`}
             prefetch={true}
             className="btn btn-primary btn-compact"
+            style={{ fontSize: "0.75rem", padding: "5px 10px", whiteSpace: "nowrap" }}
           >
             {t.common.fullBreakdown}
           </Link>
         </div>
-      </div>
-
-      <div className="prompt-chips">
-        {presets.map((p) => {
-          const active =
-            (pred.fighterA.u === p.uA && pred.fighterB.u === p.uB) ||
-            (pred.fighterA.u === p.uB && pred.fighterB.u === p.uA);
-          return (
-            <button
-              key={p.label}
-              type="button"
-              className="chip chip-btn"
-              aria-pressed={active}
-              onClick={() => void handlePreset(p)}
-              disabled={loading}
-            >
-              {p.label}
-            </button>
-          );
-        })}
       </div>
     </div>
   );

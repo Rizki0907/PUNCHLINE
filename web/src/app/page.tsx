@@ -13,11 +13,11 @@ import {
 } from "@/components/OverviewClient";
 
 const MARQUEE_NAMES: Array<[string, string, string]> = [
-  ["Islam Makhachev", "Justin Gaethje", "Makhachev vs Gaethje"],
-  ["Stipe Miocic", "Derrick Lewis", "Miocic vs Lewis"],
-  ["Sean Strickland", "Khamzat Chimaev", "Strickland vs Chimaev"],
-  ["Rose Namajunas", "Zhang Weili", "Namajunas vs Zhang"],
-  ["Ian Machado Garry", "Kamaru Usman", "Garry vs Usman"],
+  ["Islam Makhachev", "Charles Oliveira", "Makhachev–Oliveira"],
+  ["Stipe Miocic", "Derrick Lewis", "Miocic–Lewis"],
+  ["Sean Strickland", "Khamzat Chimaev", "Strickland–Chimaev"],
+  ["Rose Namajunas", "Zhang Weili", "Namajunas–Zhang"],
+  ["Ian Machado Garry", "Kamaru Usman", "Garry–Usman"],
 ];
 
 function resolvePresets(): MarqueePreset[] {

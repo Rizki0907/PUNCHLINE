@@ -63,7 +63,7 @@
 
   --color-ko: oklch(44.0% 0.175 16);
   --color-sub: oklch(46.0% 0.095 196);
-  --color-dec: oklch(48.0% 0.032 245);
+  --color-dec: oklch(45.0% 0.115 248);
   --color-error: oklch(46.0% 0.180 22);
   --color-success: oklch(45.0% 0.125 152);
   --color-warn: oklch(54.0% 0.145 72);
@@ -107,7 +107,7 @@
 
   --color-ko: oklch(59.0% 0.205 22);
   --color-sub: oklch(67.0% 0.108 198);
-  --color-dec: oklch(72.0% 0.032 245);
+  --color-dec: oklch(67.0% 0.120 248);
   --color-error: oklch(64.0% 0.195 22);
   --color-success: oklch(68.0% 0.135 154);
   --color-warn: oklch(75.0% 0.145 78);

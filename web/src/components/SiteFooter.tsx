@@ -18,11 +18,6 @@ export function SiteFooter() {
         </div>
         <div className="footer-meta">
           <div className="footer-links">
-            <Link href="/scout" prefetch={true}>{t.nav.scout}</Link>
-            <Link href="/science" prefetch={true}>{t.nav.science}</Link>
-            <Link href="/fighters" prefetch={true}>{t.nav.fighters}</Link>
-            <Link href="/models" prefetch={true}>{t.nav.models}</Link>
-            <Link href="/assistant" prefetch={true}>{t.nav.assistant}</Link>
             <a
               href="https://github.com/Rizki0907/PUNCHLINE"
               target="_blank"

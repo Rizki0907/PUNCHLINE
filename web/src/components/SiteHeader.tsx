@@ -14,8 +14,8 @@ export function SiteHeader() {
   const navItems = [
     { href: "/", label: t.nav.overview },
     { href: "/scout", label: t.nav.scout },
-    { href: "/science", label: t.nav.science },
     { href: "/fighters", label: t.nav.fighters },
+    { href: "/science", label: t.nav.science },
     { href: "/models", label: t.nav.models },
     { href: "/assistant", label: t.nav.assistant },
   ];

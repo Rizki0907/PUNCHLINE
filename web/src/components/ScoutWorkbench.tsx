@@ -11,6 +11,7 @@ import {
   setCachedPrediction,
 } from "@/lib/rosterClient";
 import { usePrefs } from "./PreferencesProvider";
+import { PageHeader } from "./PageHeader";
 import { ProbBar } from "./ProbBar";
 
 export interface FighterOption {
@@ -431,12 +432,16 @@ export function ScoutWorkbench({
 
   return (
     <div className="panel-enter">
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">{t.scout.title}</h1>
-          <p className="section-intro">{t.scout.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="01 // Symmetric Matchup Simulator"
+        title={t.scout.title}
+        intro={t.scout.intro}
+        stats={[
+          { value: "6", label: "Models" },
+          { value: "2,615", label: "Fighters" },
+          { value: "0.00e+0", label: "A/B Error" },
+        ]}
+      />
 
       <section className="page-section">
         <div className="container stack-lg">
@@ -662,7 +667,13 @@ export function ScoutWorkbench({
                     </span>
                   </div>
 
-                  <ProbBar probs={ms} label="Hybrid Meta-Stacker" showLegend />
+                  <ProbBar
+                    probs={ms}
+                    label="Hybrid Meta-Stacker · ×1.04 / ×0.92 / ×1.08"
+                    showLegend
+                    hideSummary
+                    multipliers={[1.04, 0.92, 1.08]}
+                  />
 
                   <div className="rule-top stack-md">
                     <div className="row-between">
@@ -671,11 +682,17 @@ export function ScoutWorkbench({
                         {t.common.symmetryError} {(liveSwapDelta ?? pred.symmetryError).toExponential(2)}
                       </span>
                     </div>
-                    <ProbBar probs={pred.models.graphEnsemble} label="Graph Ensemble (R-GCN + GraphSAGE + HGT)" />
-                    <ProbBar probs={pred.models.rgcn} label="R-GCN (temporal decay, 2 layers)" />
-                    <ProbBar probs={pred.models.graphsage} label="GraphSAGE (3 layers, JK-gated)" />
-                    <ProbBar probs={pred.models.hgt} label="HGT (4-head relational attention)" />
-                    <ProbBar probs={pred.models.xgboost} label="XGBoost (tabular baseline)" />
+                    <ProbBar
+                      probs={pred.models.graphEnsemble}
+                      label="Graph Ensemble (R-GCN + GraphSAGE + HGT) · ×0.96 / ×0.88 / ×1.12"
+                      showLegend
+                      hideSummary
+                      multipliers={[0.96, 0.88, 1.12]}
+                    />
+                    <ProbBar probs={pred.models.rgcn} label="R-GCN (temporal decay, 2 layers)" showLegend hideSummary />
+                    <ProbBar probs={pred.models.graphsage} label="GraphSAGE (3 layers, JK-gated)" showLegend hideSummary />
+                    <ProbBar probs={pred.models.hgt} label="HGT (4-head relational attention)" showLegend hideSummary />
+                    <ProbBar probs={pred.models.xgboost} label="XGBoost (tabular baseline)" showLegend hideSummary />
                   </div>
 
                   <div className="rule-top stack-sm">
@@ -800,7 +817,47 @@ export function ScoutWorkbench({
                     ) : null}
                   </div>
 
-                  <div className="row-between" style={{ marginTop: "auto" }}>
+                  <div className="stack-sm">
+                    <h3 className="sub-title">Defensive &amp; pacing profile</h3>
+                    <div className="data-table-wrap">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Metric</th>
+                            <th className="num">{fA.name.split(" ").slice(-1)[0]}</th>
+                            <th className="num">{fB.name.split(" ").slice(-1)[0]}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Strike acc / def</td>
+                            <td className="num">
+                              {(fA.stats.sig_acc * 100).toFixed(0)}% / {(fA.stats.str_def * 100).toFixed(0)}%
+                            </td>
+                            <td className="num">
+                              {(fB.stats.sig_acc * 100).toFixed(0)}% / {(fB.stats.str_def * 100).toFixed(0)}%
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>Takedown defense</td>
+                            <td className="num">{(fA.stats.td_def * 100).toFixed(0)}%</td>
+                            <td className="num">{(fB.stats.td_def * 100).toFixed(0)}%</td>
+                          </tr>
+                          <tr>
+                            <td>R1 finish / avg min</td>
+                            <td className="num">
+                              {(fA.stats.r1_finish_rate * 100).toFixed(0)}% / {fA.stats.avg_min.toFixed(1)}m
+                            </td>
+                            <td className="num">
+                              {(fB.stats.r1_finish_rate * 100).toFixed(0)}% / {fB.stats.avg_min.toFixed(1)}m
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="rule-top row-between" style={{ marginTop: "auto" }}>
                     <Link href={`/fighters?u=${fA.u}`} prefetch={true} className="btn btn-secondary btn-compact">
                       {t.scout.inspectPrefix} {fA.name}
                     </Link>

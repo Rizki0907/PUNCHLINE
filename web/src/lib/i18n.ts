@@ -232,10 +232,10 @@ export const DICT: Record<Lang, Dictionary> = {
     },
     footer: {
       notice:
-        "Academic Sport Science Graph ML project (Graf Sains Data, S1 Sains Data, FMIPA Universitas Negeri Surabaya, Class INT24). Probabilities are for research only, not betting advice.",
+        "Academic Sport Science Graph ML project (Graph Data Science, B.Sc. Data Science, Faculty of Mathematics and Natural Sciences, Universitas Negeri Surabaya, Class INT24). Probabilities are for research only, not betting advice.",
       repo: "GitHub repository",
       team: "Group 1: Rizki Piji Fathoni (029), Mylovia Mahesa Ayu (001), Alfin Jayadi (082), Nazril Ravi Pratama (129)",
-      verified: "Verified full 5-seed walk-forward run (2023 to 2026, n = 2,038 test bouts)",
+      verified: "Pre-fight features only · 2010–2026 cutoff (no odds leakage)",
     },
     common: {
       ko: "KO/TKO",
@@ -275,7 +275,7 @@ export const DICT: Record<Lang, Dictionary> = {
       heroLede:
         "Temporal heterogeneous GNN benchmark across 8,612 modern UFC bouts with calibrated KO/TKO, Submission, and Decision forecasts and zero fighter-order bias.",
       ctaScout: "Open Tactical Scout",
-      ctaModels: "Inspect Model Lab",
+      ctaModels: "Explore Knowledge Graph",
       liveLabel: "Live symmetric forecast",
       statBouts: "Modern UFC decisive bouts",
       statNodes: "Fighter nodes, 12 relations",
@@ -556,7 +556,7 @@ export const DICT: Record<Lang, Dictionary> = {
       heroLede:
         "Benchmark GNN heterogen temporal pada 8,612 laga UFC modern dengan probabilitas KO/TKO, Submission, dan Decision terkalibrasi serta nol bias urutan petarung.",
       ctaScout: "Buka Tactical Scout",
-      ctaModels: "Lihat Lab Model",
+      ctaModels: "Jelajahi Knowledge Graph",
       liveLabel: "Prediksi simetris langsung",
       statBouts: "Laga UFC modern",
       statNodes: "Node petarung, 12 relasi",

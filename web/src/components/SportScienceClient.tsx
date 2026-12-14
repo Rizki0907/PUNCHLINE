@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePrefs } from "./PreferencesProvider";
+import { PageHeader } from "./PageHeader";
 
 export interface ScienceBundle {
   card_slot_rates: Array<{ slot: string; "KO/TKO": number; SUB: number; DEC: number }>;
@@ -102,12 +103,16 @@ export function SportScienceClient({ data }: { data: ScienceBundle }) {
 
   return (
     <div className="panel-enter">
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">{t.science.title}</h1>
-          <p className="section-intro">{t.science.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="03 // Biomechanical Telemetry"
+        title={t.science.title}
+        intro={t.science.intro}
+        stats={[
+          { value: "14", label: "Divisions" },
+          { value: "5", label: "Rounds" },
+          { value: "4", label: "SHAP views" },
+        ]}
+      />
 
       <section className="page-section">
         <div className="container split-equal">

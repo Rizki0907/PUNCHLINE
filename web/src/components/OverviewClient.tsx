@@ -72,7 +72,7 @@ export function OverviewClient({
   hgtRels: HgtRelRow[];
 }) {
   const { lang, t } = usePrefs();
-  const [activeRelGroup, setActiveRelGroup] = useState<string>("style");
+  const [activeRelGroup, setActiveRelGroup] = useState<string>("beat");
   const [hoveredFunnel, setHoveredFunnel] = useState<FunnelRow | null>(null);
 
   const pairedByModel = new Map(pairedRows.map((r) => [r.model, r]));
@@ -91,7 +91,7 @@ export function OverviewClient({
               <Link href="/scout" prefetch={true} className="btn btn-primary">
                 {t.home.ctaScout}
               </Link>
-              <Link href="/models" prefetch={true} className="btn btn-secondary">
+              <Link href="/fighters" prefetch={true} className="btn btn-secondary">
                 {t.home.ctaModels}
               </Link>
             </div>
@@ -149,63 +149,117 @@ export function OverviewClient({
                 <span className="badge badge-pass num">8,611 / 8,612 stats</span>
               </div>
               <svg
-                viewBox="0 0 540 230"
+                viewBox="0 0 540 236"
                 className="chart-svg"
                 role="img"
-                aria-label="UFC cohort cleaning funnel from 9,021 raw bouts to 8,612 modern 3-class bouts"
+                aria-label="Horizontal waterfall of UFC cohort cleaning from 9,021 raw bouts to 8,612 modern 3-class bouts"
               >
-                {funnel.map((row, idx) => {
-                  const y = 14 + idx * 42;
-                  const pct = row.n_fights / maxFights;
-                  const bw = Math.max(80, pct * 360);
-                  const isFinal = idx === funnel.length - 1;
-                  const label = STAGE_LABELS[row.stage]?.[lang] ?? row.stage;
+                {(() => {
+                  const minV = 7000;
+                  const maxV = Math.max(maxFights + 30, 9050);
+                  const plotW = 350;
+                  const xOf = (v: number) => Math.max(0, Math.min(plotW, ((v - minV) / (maxV - minV)) * plotW));
                   return (
-                    <g
-                      key={row.stage}
-                      onMouseEnter={() => setHoveredFunnel(row)}
-                      onMouseLeave={() => setHoveredFunnel(null)}
-                      style={{ cursor: "pointer" }}
-                    >
+                    <>
+                      {funnel.map((row, idx) => {
+                        const y = 12 + idx * 41;
+                        const prevN = idx === 0 ? row.n_fights : funnel[idx - 1].n_fights;
+                        const xEnd = xOf(row.n_fights);
+                        const xPrev = xOf(prevN);
+                        const dropW = Math.max(0, xPrev - xEnd);
+                        const isFinal = idx === funnel.length - 1;
+                        const label = STAGE_LABELS[row.stage]?.[lang] ?? row.stage;
+                        return (
+                          <g
+                            key={row.stage}
+                            onMouseEnter={() => setHoveredFunnel(row)}
+                            onMouseLeave={() => setHoveredFunnel(null)}
+                            style={{ cursor: "pointer" }}
+                          >
+                            <text
+                              x={0}
+                              y={y + 11}
+                              fill="var(--color-ink-2)"
+                              fontSize="11"
+                              fontFamily="var(--font-body)"
+                            >
+                              {label}
+                            </text>
+                            <rect
+                              x={0}
+                              y={y + 17}
+                              width={plotW}
+                              height={14}
+                              rx={2}
+                              fill="var(--color-paper-3)"
+                            />
+                            <rect
+                              x={0}
+                              y={y + 17}
+                              width={xEnd}
+                              height={14}
+                              rx={2}
+                              fill={isFinal ? "var(--color-dec)" : "var(--color-sub)"}
+                            />
+                            {row.dropped > 0 && dropW > 0 ? (
+                              <>
+                                <line
+                                  x1={xPrev}
+                                  y1={y - 10}
+                                  x2={xPrev}
+                                  y2={y + 17}
+                                  stroke="var(--color-ko)"
+                                  strokeWidth={1}
+                                  strokeDasharray="2 2"
+                                  opacity={0.7}
+                                />
+                                <rect
+                                  x={xEnd}
+                                  y={y + 17}
+                                  width={dropW}
+                                  height={14}
+                                  rx={1}
+                                  fill="var(--color-ko)"
+                                  opacity={0.85}
+                                />
+                              </>
+                            ) : null}
+                            <text
+                              x={364}
+                              y={y + 28}
+                              fill="var(--color-ink)"
+                              fontSize="11"
+                              fontWeight={isFinal ? 700 : 500}
+                              fontFamily="var(--font-outlier)"
+                            >
+                              {row.n_fights.toLocaleString("en-US")}
+                              {row.dropped > 0 ? ` (-${row.dropped})` : ""}
+                            </text>
+                          </g>
+                        );
+                      })}
                       <text
                         x={0}
-                        y={y + 12}
-                        fill="var(--color-ink-2)"
-                        fontSize="11"
-                        fontFamily="var(--font-body)"
-                      >
-                        {label}
-                      </text>
-                      <rect
-                        x={0}
-                        y={y + 18}
-                        width={360}
-                        height={14}
-                        rx={2}
-                        fill="var(--color-paper-3)"
-                      />
-                      <rect
-                        x={0}
-                        y={y + 18}
-                        width={bw}
-                        height={14}
-                        rx={2}
-                        fill={isFinal ? "var(--color-ko)" : "var(--color-sub)"}
-                      />
-                      <text
-                        x={372}
-                        y={y + 29}
-                        fill="var(--color-ink)"
-                        fontSize="11"
-                        fontWeight={isFinal ? 700 : 500}
+                        y={228}
+                        fill="var(--color-muted)"
+                        fontSize="10"
                         fontFamily="var(--font-outlier)"
                       >
-                        {row.n_fights.toLocaleString("en-US")}
-                        {row.dropped > 0 ? ` (-${row.dropped})` : ""}
+                        7,000 (truncated axis)
                       </text>
-                    </g>
+                      <text
+                        x={xOf(maxFights)}
+                        y={228}
+                        textAnchor="end"
+                        fill="var(--color-muted)"
+                        fontSize="10"
+                        fontFamily="var(--font-outlier)"
+                      >
+                        {maxFights.toLocaleString("en-US")}
+                      </text>
+                    </>
                   );
-                })}
+                })()}
               </svg>
               <div className="hover-strip rule-top">
                 {hoveredFunnel ? (
@@ -347,7 +401,66 @@ export function OverviewClient({
         </div>
       </section>
 
-      <section className="page-section page-section-alt">
+      <section className="page-section page-section-alt" style={{ paddingBlock: "var(--space-lg)" }}>
+        <div className="container">
+          <div
+            className="sheet sheet-focal"
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "var(--space-md) var(--space-lg)",
+              gap: "var(--space-md)",
+              flexWrap: "wrap",
+            }}
+          >
+            <div className="stack-xs" style={{ minWidth: 0 }}>
+              <h2 className="sub-title" style={{ margin: 0 }}>
+                {lang === "id"
+                  ? "Punya pertanyaan tentang hasil model, petarung, atau style clash?"
+                  : "Have questions about fighters, style clashes, or model results?"}
+              </h2>
+              <p className="muted-text" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
+                {lang === "id"
+                  ? "Tanyakan ke Asisten Graph-RAG kami — terhubung langsung ke 68 dokumen analisis terverifikasi dan 2.615 profil petarung."
+                  : "Ask our grounded Graph-RAG Assistant — backed by 68 verified analysis chunks and 2,615 fighter cards in English or Indonesian."}
+              </p>
+              <div className="prompt-chips">
+                {(lang === "id"
+                  ? [
+                      "Mengapa Hybrid Meta-Stacker unggul pada NLL?",
+                      "Analisis style clash Makhachev vs Oliveira",
+                      "Apa temuan utama ablasi A0–A16?",
+                    ]
+                  : [
+                      "Why does Hybrid Meta-Stacker beat XGBoost on NLL?",
+                      "Makhachev vs Oliveira style clash",
+                      "What did A0–A16 ablations show?",
+                    ]
+                ).map((promptText) => (
+                  <Link
+                    key={promptText}
+                    href="/assistant"
+                    prefetch={true}
+                    className="chip chip-btn"
+                    style={{ textDecoration: "none" }}
+                  >
+                    {promptText}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div style={{ flexShrink: 0 }}>
+              <Link href="/assistant" prefetch={true} className="btn btn-primary btn-compact">
+                {lang === "id" ? "Buka Asisten RAG" : "Open RAG Assistant"}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="page-section">
         <div className="container stack-lg">
           <div className="section-head" style={{ marginBottom: 0 }}>
             <div>

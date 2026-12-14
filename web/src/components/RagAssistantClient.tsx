@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { MatchupPrediction, RetrievedChunkDTO } from "@/lib/types";
 import { getCachedRoster, loadFullRoster, type SlimFighter } from "@/lib/rosterClient";
 import { usePrefs } from "./PreferencesProvider";
+import { PageHeader } from "./PageHeader";
 import { ProbBar } from "./ProbBar";
 
 interface ChatMessageMeta {
@@ -244,12 +245,16 @@ export function RagAssistantClient() {
 
   return (
     <div className="panel-enter">
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">{t.assistant.title}</h1>
-          <p className="section-intro">{t.assistant.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="05 // Bilingual Graph-RAG"
+        title={t.assistant.title}
+        intro={t.assistant.intro}
+        stats={[
+          { value: "2,683", label: "Chunks" },
+          { value: "1.000", label: "Hit@5" },
+          { value: "EN / ID", label: "Languages" },
+        ]}
+      />
 
       <section className="page-section">
         <div className="container stack-lg">

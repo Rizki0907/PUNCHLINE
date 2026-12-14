@@ -11,10 +11,20 @@ import {
   setCachedFighterDetail,
 } from "@/lib/rosterClient";
 import { usePrefs } from "./PreferencesProvider";
+import { PageHeader } from "./PageHeader";
 import { EgoNetworkSvg } from "./EgoNetworkSvg";
 import { FighterRadarSvg } from "./FighterRadarSvg";
 import { EmbeddingMapCanvas } from "./EmbeddingMapCanvas";
 import { StyleClashMatrix, type StyleClashRow } from "./StyleClashMatrix";
+
+const SHORT_STYLE_NAMES = [
+  "S0 Sub specialist",
+  "S1 KO power",
+  "S2 Control wrestler",
+  "S3 Point striker",
+  "S4 Volume striker",
+  "S5 Grinder DEC",
+];
 
 export interface RosterItem {
   u: number;
@@ -51,7 +61,7 @@ export interface ExplorerBundle {
   styleProfiles: StyleProfileRow[];
 }
 
-const PAGE_SIZE = 16;
+const PAGE_SIZE = 28;
 
 export function FighterExplorer({
   initialRoster,
@@ -154,12 +164,16 @@ export function FighterExplorer({
 
   return (
     <div className="panel-enter">
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">{t.fighters.title}</h1>
-          <p className="section-intro">{t.fighters.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="02 // Heterogeneous Fight Graph"
+        title={t.fighters.title}
+        intro={t.fighters.intro}
+        stats={[
+          { value: "2,615", label: "Fighter nodes" },
+          { value: "14,832", label: "Fight edges" },
+          { value: "6", label: "GMM styles" },
+        ]}
+      />
 
       <section className="page-section">
         <div className="container stack-lg">
@@ -274,8 +288,11 @@ export function FighterExplorer({
                 </div>
               </div>
 
-              <div className="split-2">
-                <div className="sheet stack-md">
+              <div className="split-2" style={{ alignItems: "stretch" }}>
+                <div
+                  className="sheet stack-md"
+                  style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+                >
                   <div className="row-between">
                     <h2 className="sub-title">{t.fighters.rosterTitle}</h2>
                     <span className="muted-text num">
@@ -418,9 +435,12 @@ export function FighterExplorer({
                     <div className="style-bar-grid">
                       {bundle.styleNames.map((name, idx) => {
                         const pct = (f.gam[idx] ?? 0) * 100;
+                        const shortName = SHORT_STYLE_NAMES[idx] ?? name;
                         return (
                           <div key={name} className="style-bar-row">
-                            <span className="muted-text">{name}</span>
+                            <span className="muted-text" title={name}>
+                              {shortName}
+                            </span>
                             <div className="style-bar-track">
                               <div className="style-bar-fill" style={{ width: `${pct.toFixed(1)}%` }} />
                             </div>

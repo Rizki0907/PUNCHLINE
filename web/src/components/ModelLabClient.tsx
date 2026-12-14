@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePrefs } from "./PreferencesProvider";
+import { PageHeader } from "./PageHeader";
 import { AblationChart, type AblationRow } from "./AblationChart";
 import { HgtAttentionChart, type HgtAttentionRow } from "./HgtAttentionChart";
 import { ColdStartChart, type ColdStartRow } from "./ColdStartChart";
@@ -91,7 +92,7 @@ const YEARLY_SERIES = [
 ];
 
 export function ModelLabClient({ data }: { data: ModelLabBundle }) {
-  const { t } = usePrefs();
+  const { lang, t } = usePrefs();
   const [sortCol, setSortCol] = useState<"macroF1_tuned" | "ROC_AUC" | "PR_AUC_SUB" | "bal_NLL" | "ECE">("macroF1_tuned");
   const [yearlyMetric, setYearlyMetric] = useState<"f1" | "nll">("f1");
   const [perturbType, setPerturbType] = useState<"edge dropout" | "feature noise (std)" | "feature masking (prob)">("edge dropout");
@@ -131,12 +132,16 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
 
   return (
     <div className="panel-enter">
-      <section className="page-head">
-        <div className="container stack-sm">
-          <h1 className="page-title">{t.models.title}</h1>
-          <p className="section-intro">{t.models.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="04 // Benchmark & Audit Suite"
+        title={t.models.title}
+        intro={t.models.intro}
+        stats={[
+          { value: "2,038", label: "Test bouts" },
+          { value: "17", label: "Ablations" },
+          { value: "13/13", label: "RAG audit" },
+        ]}
+      />
 
       <section className="page-section">
         <div className="container stack-lg">
@@ -382,7 +387,23 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
       </section>
 
       <section className="page-section page-section-alt">
-        <div className="container split-equal">
+        <div className="container stack-lg">
+          <div className="section-head" style={{ marginBottom: 0 }}>
+            <div>
+              <h2 className="section-title">
+                {lang === "id"
+                  ? "Kalibrasi, Diversitas & Atensi HGT"
+                  : "Calibration, Diversity & HGT Attention"}
+              </h2>
+              <p className="section-intro">
+                {lang === "id"
+                  ? "Audit temperature scaling, ketidaksepakatan antar-model, dan lift atensi per relasi pada HGT."
+                  : "Temperature-scaling calibration audit, pairwise model disagreement, and HGT relation-level attention lift."}
+              </p>
+            </div>
+          </div>
+
+          <div className="split-equal">
           <div className="sheet stack-md">
             <div>
               <h2 className="sub-title">{t.models.calTitle}</h2>
@@ -476,11 +497,31 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       <section className="page-section">
-        <div className="container split-equal">
-          <div className="sheet stack-md">
+        <div className="container stack-lg">
+          <div className="section-head" style={{ marginBottom: 0 }}>
+            <div>
+              <h2 className="section-title">
+                {lang === "id"
+                  ? "Ablasi A0–A16, Cold-Start & Eksplanasi"
+                  : "Ablations (A0–A16), Cold-Start & Explanations"}
+              </h2>
+              <p className="section-intro">
+                {lang === "id"
+                  ? "Kontribusi komponen graf pada R-GCN, performa berdasarkan pengalaman petarung, dan eksplanasi LOEO."
+                  : "Controlled R-GCN component ablations, performance across experience tiers, and leave-one-edge-out explanations."}
+              </p>
+            </div>
+          </div>
+
+          <div className="split-equal">
+          <div
+            className="sheet stack-md"
+            style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+          >
             <div>
               <h2 className="sub-title">{t.models.ablationTitle}</h2>
               <p className="muted-text" style={{ fontSize: "var(--text-xs)", marginTop: "var(--space-2xs)" }}>
@@ -488,9 +529,44 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
               </p>
             </div>
             <AblationChart rows={data.ablation} />
+            {(() => {
+              const base = data.ablation.find((r) => r.variant.startsWith("A0"));
+              if (!base) return null;
+              return (
+                <div className="data-table-wrap rule-top">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Reference baseline</th>
+                        <th className="num">Macro-F1</th>
+                        <th className="num">SD</th>
+                        <th className="num">Bal NLL</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style={{ fontSize: "var(--text-xs)", fontWeight: 600 }}>{base.variant}</td>
+                        <td className="num" style={{ fontSize: "var(--text-xs)", fontWeight: 600 }}>
+                          {base.test_macroF1_mean.toFixed(4)}
+                        </td>
+                        <td className="num" style={{ fontSize: "var(--text-xs)" }}>
+                          {base.test_macroF1_sd.toFixed(4)}
+                        </td>
+                        <td className="num" style={{ fontSize: "var(--text-xs)" }}>
+                          {base.test_bal_NLL.toFixed(4)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
 
-          <div className="sheet stack-md">
+          <div
+            className="sheet stack-md"
+            style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+          >
             <div>
               <h2 className="sub-title">{t.models.coldTitle}</h2>
               <p className="muted-text" style={{ fontSize: "var(--text-xs)", marginTop: "var(--space-2xs)" }}>
@@ -498,26 +574,61 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
               </p>
             </div>
             <ColdStartChart rows={data.cold_start} />
+            <div className="data-table-wrap rule-top">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Experience tier</th>
+                    <th className="num">n</th>
+                    <th>Best model</th>
+                    <th className="num">Macro-F1</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.cold_start.map((r) => {
+                    const best = [
+                      { name: "HGT", v: r.macroF1_HGT },
+                      { name: "Graph Ensemble", v: r["macroF1_Graph Ensemble"] },
+                      { name: "XGBoost", v: r.macroF1_XGBoost },
+                    ].sort((a, b) => b.v - a.v)[0];
+                    return (
+                      <tr key={r.min_experience}>
+                        <td style={{ fontSize: "var(--text-xs)" }}>{r.min_experience}</td>
+                        <td className="num" style={{ fontSize: "var(--text-xs)" }}>{r.n_test}</td>
+                        <td style={{ fontSize: "var(--text-xs)" }}>{best.name}</td>
+                        <td className="num" style={{ fontSize: "var(--text-xs)", fontWeight: 600 }}>
+                          {best.v.toFixed(4)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          </div>
 
-            <div className="rule-top stack-sm">
+          <div className="sheet stack-md">
+            <div>
               <h3 className="sub-title">{t.models.explainTitle}</h3>
-              <p className="muted-text" style={{ fontSize: "var(--text-xs)" }}>
+              <p className="muted-text" style={{ fontSize: "var(--text-xs)", marginTop: "var(--space-2xs)" }}>
                 {t.models.explainIntro}
               </p>
-              <div className="prompt-chips">
-                {explainFights.map((fName) => (
-                  <button
-                    key={fName}
-                    type="button"
-                    className="chip chip-btn"
-                    aria-pressed={selectedFight === fName}
-                    onClick={() => setSelectedFight(fName)}
-                  >
-                    {fName}
-                  </button>
-                ))}
-              </div>
-              <div className="data-table-wrap">
+            </div>
+            <div className="prompt-chips">
+              {explainFights.map((fName) => (
+                <button
+                  key={fName}
+                  type="button"
+                  className="chip chip-btn"
+                  aria-pressed={selectedFight === fName}
+                  onClick={() => setSelectedFight(fName)}
+                >
+                  {fName}
+                </button>
+              ))}
+            </div>
+            <div className="data-table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
@@ -537,13 +648,26 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
                   </tbody>
                 </table>
               </div>
-            </div>
           </div>
         </div>
       </section>
 
       <section className="page-section page-section-alt">
         <div className="container stack-lg">
+          <div className="section-head" style={{ marginBottom: 0 }}>
+            <div>
+              <h2 className="section-title">
+                {lang === "id"
+                  ? "Subgrup, Ketahanan & Guardrail"
+                  : "Subgroups, Robustness & Guardrails"}
+              </h2>
+              <p className="section-intro">
+                {lang === "id"
+                  ? "Performa per irisan laga, uji perturbasi graf/fitur, serta verifikasi guardrail Graph-RAG."
+                  : "Slice-level Macro-F1, graph and feature perturbation stress tests, and Graph-RAG guardrail checks."}
+              </p>
+            </div>
+          </div>
           <div className="sheet stack-md">
             <div>
               <h2 className="sub-title">{t.models.subgroupTitle}</h2>
@@ -699,7 +823,7 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
                       <th>Retriever</th>
                       <th className="num">Hit@5</th>
                       <th className="num">MRR@5</th>
-                      <th className="num">EN / ID</th>
+                      <th className="num" style={{ whiteSpace: "nowrap" }}>EN / ID</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -708,38 +832,76 @@ export function ModelLabClient({ data }: { data: ModelLabBundle }) {
                         <td style={{ fontSize: "var(--text-xs)" }}>{r.retriever}</td>
                         <td className="num">{r.hit_at_5.toFixed(3)}</td>
                         <td className="num">{r.mrr_at_5.toFixed(3)}</td>
-                        <td className="num">{r.en_hit_at_5.toFixed(2)} / {r.id_hit_at_5.toFixed(2)}</td>
+                        <td className="num" style={{ whiteSpace: "nowrap" }}>
+                          {r.en_hit_at_5.toFixed(2)} / {r.id_hit_at_5.toFixed(2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <div className="rule-top stack-sm">
-                <h3 className="sub-title">{t.models.guardrailTitle}</h3>
-                <div className="data-table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>Route</th>
-                        <th className="num">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.rag_guardrails.map((g) => (
-                        <tr key={g.test_id}>
-                          <td className="num">{g.test_id} ({g.lang})</td>
-                          <td className="num" style={{ fontSize: "var(--text-xs)" }}>{g.actual_route}</td>
-                          <td className="num">
-                            <span className="badge badge-pass">{g.passed ? "PASS" : "FAIL"}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <div className="data-table-wrap rule-top">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Index &amp; evaluation</th>
+                      <th className="num">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Indexed corpus</td>
+                      <td className="num">2,683 chunks (68 docs, 2,615 fighters)</td>
+                    </tr>
+                    <tr>
+                      <td>Bilingual eval set</td>
+                      <td className="num">24 queries (12 EN / 12 ID)</td>
+                    </tr>
+                    <tr>
+                      <td>Int8 index footprint</td>
+                      <td className="num">4.00 MB (zero Hit@5 drop)</td>
+                    </tr>
+                    <tr>
+                      <td>Top dense retriever</td>
+                      <td className="num">1.000 Hit@5 / 0.948 MRR@5</td>
+                    </tr>
+                    <tr>
+                      <td>Guardrail &amp; Q&amp;A audit</td>
+                      <td className="num">13 / 13 PASS</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
+            </div>
+          </div>
+
+          <div className="sheet stack-md">
+            <div className="row-between">
+              <h2 className="sub-title">{t.models.guardrailTitle}</h2>
+              <span className="mono-label">12 EN / ID queries + rule gates</span>
+            </div>
+            <div className="data-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Route</th>
+                    <th className="num">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.rag_guardrails.map((g) => (
+                    <tr key={g.test_id}>
+                      <td className="num">{g.test_id} ({g.lang})</td>
+                      <td className="num" style={{ fontSize: "var(--text-xs)" }}>{g.actual_route}</td>
+                      <td className="num">
+                        <span className="badge badge-pass">{g.passed ? "PASS" : "FAIL"}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
